@@ -51,6 +51,14 @@
     border:4px solid var(--ink);border-radius:999px;background:linear-gradient(180deg,#fff,#cdeffd);font-family:'Baloo 2',cursive;font-weight:800;
     font-size:16px;color:var(--ink);padding:8px 14px;cursor:pointer;box-shadow:0 5px 0 var(--ink),0 8px 14px rgba(0,0,0,.2);}
   #diaryBtn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink);}
+  /* Nút Về nhà: cụm góc trên-phải dưới hàng HUD (dưới nút Nhật ký), mục tiêu chạm lớn cho bé dễ bấm,
+     không đè cần ảo (dưới-trái), nút hành động (dưới-phải) hay khung nhiệm vụ pill ở giữa-trên */
+  #homeBtn{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 124px);right:10px;z-index:6;
+    border:4px solid var(--ink);border-radius:999px;background:linear-gradient(180deg,#fff,#ffe3a3);font-family:'Baloo 2',cursive;font-weight:800;
+    font-size:18px;color:var(--ink);padding:12px 20px;min-height:58px;min-width:136px;cursor:pointer;box-shadow:0 5px 0 var(--ink),0 8px 14px rgba(0,0,0,.2);}
+  #homeBtn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink);}
+  /* Lớp mờ chuyển cảnh khi dịch chuyển Về nhà: fade ngắn 170ms, không chặn thao tác */
+  #fadeScr{position:absolute;inset:0;background:#2b2018;opacity:0;pointer-events:none;transition:opacity .17s ease;z-index:40;}
   /* Dialogue */
   #dlg{position:absolute;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));
     width:min(94vw,640px);background:linear-gradient(180deg,#fffef9,#fff6dc);border:4px solid var(--ink);border-radius:28px;box-shadow:0 7px 0 var(--ink),0 16px 28px rgba(0,0,0,.25),inset 0 2px 0 #fff,inset 0 -8px 16px rgba(242,160,61,.12);
@@ -139,6 +147,8 @@
   <div id="stickersHud">⭐ Sticker: 0/5</div>
   <div id="xuHud" style="display:none;">🪙 Xu: 0</div>
   <button id="diaryBtn" style="display:none;">📖 Nhật ký</button>
+  <button id="homeBtn" style="display:none;">🏠 Về nhà</button>
+  <div id="fadeScr"></div>
   <button id="muteBtn" aria-label="Bật hoặc tắt tiếng">🔊</button>
   <div id="joy"><div id="joyKnob"></div></div>
   <button id="actBtn">Chạm</button>
@@ -233,8 +243,10 @@ const WALLS = [
   {x:22,y:32,w:486,h:14},{x:22,y:552,w:486,h:14},{x:22,y:32,w:14,h:534},{x:492,y:32,w:14,h:446},{x:492,y:538,w:14,h:28},
   // Trường: tường bao, chừa cửa ở tường tây (y 478..538)
   {x:852,y:32,w:526,h:14},{x:852,y:552,w:526,h:14},{x:1364,y:32,w:14,h:534},{x:852,y:32,w:14,h:446},{x:852,y:538,w:14,h:28},
-  // Hàng rào sân trường, chừa cổng ở phía tây (y 692..752)
-  {x:852,y:592,w:526,h:12},{x:852,y:962,w:526,h:12},{x:1366,y:592,w:12,h:382},{x:852,y:592,w:12,h:100},{x:852,y:752,w:12,h:222},
+  // Hàng rào sân trường: cổng tây (y 692..752) và cổng đông (y 723..791, tâm 757,
+  // thẳng trục đường đất ra công viên) đều hở thật ở cả lớp vẽ lẫn lớp va chạm:
+  // rào đông là hai đoạn rời nhau, không đoạn nào chắn ngang khoảng cổng
+  {x:852,y:592,w:526,h:12},{x:852,y:962,w:526,h:12},{x:1366,y:592,w:12,h:131},{x:1366,y:791,w:12,h:183},{x:852,y:592,w:12,h:100},{x:852,y:752,w:12,h:222},
   // Quầy quà vặt
   {x:516,y:600,w:88,h:56},
 ];
@@ -288,6 +300,14 @@ const parkRnd = mulberry32(PARK_SEED);
 /* Khung 1: lối đi chính uốn nhẹ từ cổng vào (mép tây, thẳng hàng cổng đông của sân trường) tới bờ ao */
 const PARK_PATH = [ {x:1396,y:722}, {x:1478,y:706}, {x:1546,y:664}, {x:1606,y:600}, {x:1658,y:548}, {x:1708,y:524} ];
 const PARK_PATH_HALF = 27;
+/* TUYẾN ĐƯỜNG NỐI LIỀN MẠCH sân trường -> cổng -> ao: MỘT đa tuyến duy nhất để VẼ.
+   Đoạn đầu chạy thẳng trên trục y 757 (đúng tâm dải đất sẵn có của sân trường,
+   y 730..784) từ trong sân (x 1240, ngay đông ghế đá) qua cổng đông sân trường
+   (x 1366..1378) và cổng tây công viên (x 1394..1406), rồi uốn cong trơn tru
+   nhập vào lối đi công viên (PARK_PATH từ điểm thứ hai) và tới bờ ao/cầu.
+   PARK_PATH gốc giữ nguyên cho bộ sinh hạt giống (chừa lối, đặt ghế/đèn). */
+const ROUTE_PATH = [ {x:1240,y:757}, {x:1330,y:757}, {x:1372,y:757}, {x:1406,y:757}, {x:1416,y:752}, {x:1421,y:742}, {x:1427,y:729}, {x:1440,y:721}, {x:1456,y:714} ].concat(PARK_PATH.slice(1));
+function routePathDist(x, y){ let d = 1e9; for (let i = 0; i < ROUTE_PATH.length - 1; i++) d = Math.min(d, parkSegDist(x, y, ROUTE_PATH[i].x, ROUTE_PATH[i].y, ROUTE_PATH[i + 1].x, ROUTE_PATH[i + 1].y)); return d; }
 function parkSegDist(px, py, ax, ay, bx, by){ const dx = bx - ax, dy = by - ay; const L2 = dx * dx + dy * dy; let t = L2 ? ((px - ax) * dx + (py - ay) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(ax + dx * t - px, ay + dy * t - py); }
 function parkPathDist(x, y){ let d = 1e9; for (let i = 0; i < PARK_PATH.length - 1; i++) d = Math.min(d, parkSegDist(x, y, PARK_PATH[i].x, PARK_PATH[i].y, PARK_PATH[i + 1].x, PARK_PATH[i + 1].y)); return d; }
 function parkPathPoint(t){
@@ -351,9 +371,15 @@ function bridgeSidePoint(i, side, dist){
 /* Vật bờ đông bên kia cầu (ghế nhìn ra ao): gán trong bộ sinh hạt giống bên dưới */
 const PARK_EAST = { bench: null };
 /* Rải vật theo quy tắc: vị trí ứng viên từ RNG, chỉ nhận khi đạt mọi khoảng chừa */
-const PARK_RECTS = [ // hàng rào khép kín biên khu mới + chân biển chỉ dẫn (va chạm cứng)
-  {x:1394,y:0,w:12,h:692}, {x:1394,y:752,w:12,h:248},
-  {x:1400,y:4,w:650,h:14}, {x:1400,y:982,w:650,h:14}, {x:2032,y:0,w:14,h:1000},
+const PARK_RECTS = [ // hàng rào biên khu công viên + chân biển chỉ dẫn (va chạm cứng);
+  // biên tây hở cổng y 723..791 (tâm 757) khớp cổng đông sân trường và trục đường nối;
+  // biên BẮC hở cổng x 1714..1786 (tâm 1750, đúng điểm nối cạnh nam của ô vùng phía bắc);
+  // biên ĐÔNG hở hai cổng y 339..411 (tâm 375, thẳng trục cầu gỗ) và y 714..786 (tâm 750):
+  // cả hai là lối ra vùng sinh phía đông trong Chơi tự do (chế độ truyện vẫn bị giới hạn
+  // mép bản đồ cũ chặn lại như trước, không đi ra ngoài được)
+  {x:1394,y:0,w:12,h:723}, {x:1394,y:791,w:12,h:209},
+  {x:1400,y:4,w:314,h:14}, {x:1786,y:4,w:264,h:14}, {x:1400,y:982,w:650,h:14},
+  {x:2032,y:0,w:14,h:339}, {x:2032,y:411,w:14,h:303}, {x:2032,y:786,w:14,h:214},
   {x:1431,y:646,w:14,h:30},
 ];
 const PARK_BUSHES = [], PARK_BEDS = [], PARK_BENCHES = [], PARK_LAMPS = [], PARK_LEAF_SPOTS = [], PARK_POTS = [];
@@ -464,6 +490,411 @@ const PARK_SIGN = { x: 1438, y: 646 }; // biển ở phía bắc lối đi ngay 
 })();
 /* Chỗ mèo ngồi khi ra công viên: suy từ khung ao đã sinh (bờ tây-nam của ao), không đặt tọa độ rời */
 const CAT_PARK_SPOT = { x: Math.round(POND.cx - POND.rx * 1.18), y: Math.round(POND.cy + POND.ry * 0.9) };
+/* Chân các biển chỉ dẫn ở ba cổng ra vùng sinh còn lại (tây, bắc, nam): va chạm cứng như
+   chân biển Công viên. Cổng tây ở mép trái bản đồ (0,750), cổng nam ở mép dưới (250,1000):
+   cả hai không có hàng rào nên chỉ cần biển + lối đất; vị trí biển nằm ngoài trục đường đi. */
+PARK_RECTS.push({x:18,y:690,w:12,h:28}, {x:1790,y:40,w:12,h:28}, {x:284,y:944,w:12,h:28});
+
+/* ================= THẾ GIỚI TỰ PHÁI SINH CHO CHƠI TỰ DO: Ô VÙNG (CHUNK) SINH BẰNG HẠT GIỐNG =================
+   Ngoài khu trung tâm làm tay (0..2050 x 0..1000, giữ nguyên tuyệt đối), thế giới chia
+   thành các ô vùng 500x500 trên lưới toàn cục neo tại (0,0). Mỗi ô sinh hoàn toàn từ
+   tọa độ của nó: hash(cx, cy, WORLD_SEED) -> mulberry32 (cùng họ RNG với khu công viên)
+   nên cùng một ô luôn cho đúng một bố cục ở mọi lần chơi, mọi máy; ô nào không còn
+   trong bán kính 2 ô quanh người chơi thì bỏ khỏi bộ nhớ và sinh lại y hệt khi quay lại.
+   ĐƯỜNG THÔNG TOÀN CỤC: mỗi ô có các điểm nối cố định tại trung điểm 4 cạnh; hai ô kề
+   nhau dùng chung điểm nối trên cạnh chung nên đường luôn khớp tại biên. Trong ô, mọi
+   điểm nối đều nối bằng đường đất uốn (điểm điều khiển lệch theo hạt giống) về một hub
+   gần tâm ô, nên từ bất kỳ điểm nối nào cũng đi tới được mọi điểm nối còn lại của ô.
+   Vật sinh luôn chừa trục đường, chừa điểm nối (bán kính 60) và chừa hub.
+   Hai ô (4,0) và (4,1) là ô đặc biệt phía đông công viên: phần x<2050 của chúng chính
+   là đất công viên sẵn có, nên vật chỉ sinh từ x>=2080, và điểm nối phía tây được thay
+   bằng điểm CỔNG trên rào đông công viên (2050, 375) thẳng trục cầu gỗ và (2050, 750).
+   Các cổng còn lại của khu trung tâm trùng đúng điểm nối của ô kề: cổng tây (0,750) là
+   điểm nối đông của ô (-1,1); cổng bắc công viên (1750,0) là điểm nối nam của ô (3,-1);
+   cổng nam (250,1000) là điểm nối bắc của ô (0,2). Nhờ vậy từ nhà Jadoo đi cả bốn
+   hướng đều có đường liền vào mạng đường của vùng sinh. */
+const WORLD_SEED = 20261202;
+const CHUNK = 500;
+const CHUNK_R = 2; // chỉ giữ các ô trong bán kính 2 ô quanh người chơi (tối đa 5x5 = 25 ô)
+const chunkMap = new Map();
+let chunkQueue = [];
+let playerCell = null;
+let catHomeSpot = { x: 556, y: 468 }; // chỗ mèo ở khu trung tâm trong lượt chơi tự do hiện tại
+let chunkLeafGot = 0; // số lá vàng đã nhặt ở các ô vùng trong lượt chơi tự do hiện tại
+function chunkKey(cx, cy){ return cx + ',' + cy; }
+function cellOf(x, y){ return { cx: Math.floor(x / CHUNK), cy: Math.floor(y / CHUNK) }; }
+function isCoreCell(cx, cy){ return cx >= 0 && cx <= 3 && cy >= 0 && cy <= 1; } // ô thuộc khu trung tâm làm tay: không sinh
+function isGateCell(cx, cy){ return cx === 4 && (cy === 0 || cy === 1); } // ô đông công viên (xem ghi chú trên)
+function chunkHash(cx, cy){
+  let h = WORLD_SEED >>> 0;
+  h = Math.imul(h ^ Math.imul(cx | 0, 0x8da6b343), 0xd8163841);
+  h = Math.imul(h ^ Math.imul(cy | 0, 0xcb1ab31f), 0x9e3779b1);
+  h ^= h >>> 13; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 16;
+  return h >>> 0;
+}
+function genChunk(cx, cy){
+  const x0 = cx * CHUNK, y0 = cy * CHUNK;
+  const rnd = mulberry32(chunkHash(cx, cy));
+  const gate = isGateCell(cx, cy);
+  const ch = { cx, cy, x0, y0, gate, theme: 'meadow', hub: null, conns: [], roadCurves: [], roadSegs: [],
+    rects: [], circles: [], trees: [], ponds: [], beds: [], benches: [], lamps: [], houses: [], fences: [], stalls: [],
+    leaves: [], pots: [], catSpot: null, cv: null };
+  /* Chủ đề theo khoảng cách Chebyshev (tính bằng ô) từ khu trung tâm: gần trung tâm
+     thiên về dân cư/công viên, xa dần thì đồng cỏ, phố chợ và rừng thưa nặng ký hơn */
+  const dcx = cx < 0 ? -cx : (cx > 4 ? cx - 4 : 0), dcy = cy < 0 ? -cy : (cy > 1 ? cy - 1 : 0);
+  const d = Math.max(dcx, dcy);
+  const table = d <= 1 ? [['residential', .34], ['park', .64], ['meadow', .88], ['market', .94], ['forest', 1.01]]
+    : d === 2 ? [['residential', .18], ['park', .40], ['meadow', .66], ['market', .82], ['forest', 1.01]]
+    : [['residential', .08], ['park', .24], ['meadow', .50], ['market', .70], ['forest', 1.01]];
+  const tRoll = rnd();
+  ch.theme = table.find(e => tRoll <= e[1])[0];
+  // Điểm nối: trung điểm 4 cạnh (ô cổng đông công viên: điểm cổng thay cho trung điểm tây)
+  const conns = [];
+  if (gate) conns.push({ x: 2050, y: cy === 0 ? 375 : 750 });
+  else conns.push({ x: x0, y: y0 + 250 });
+  conns.push({ x: x0 + 500, y: y0 + 250 }, { x: x0 + 250, y: y0 }, { x: x0 + 250, y: y0 + 500 });
+  ch.conns = conns;
+  const hub = { x: Math.round(x0 + 250 + (rnd() * 90 - 45)), y: Math.round(y0 + 250 + (rnd() * 90 - 45)) };
+  ch.hub = hub;
+  // Đường đất: đường cong bậc hai từ từng điểm nối về hub, lệch pha theo hạt giống
+  for (const c of conns){
+    const mx = (c.x + hub.x) / 2, my = (c.y + hub.y) / 2;
+    let px = -(hub.y - c.y), py = (hub.x - c.x); const pl = Math.hypot(px, py) || 1;
+    const off = rnd() * 44 - 22, qx = mx + px / pl * off, qy = my + py / pl * off;
+    const pts = []; let prev = null;
+    for (let i = 0; i <= 14; i++){
+      const t = i / 14, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, e = t * t;
+      const p = { x: Math.round(a * c.x + b * qx + e * hub.x), y: Math.round(a * c.y + b * qy + e * hub.y) };
+      pts.push(p); if (prev) ch.roadSegs.push([prev, p]); prev = p;
+    }
+    ch.roadCurves.push(pts);
+  }
+  const roadDist = (x, y) => { let m = 1e9; for (const s of ch.roadSegs) m = Math.min(m, parkSegDist(x, y, s[0].x, s[0].y, s[1].x, s[1].y)); return m; };
+  ch.roadDist = roadDist;
+  const xMin = gate ? 2080 : x0 + 36, xMax = x0 + 464, yMin = y0 + 36, yMax = y0 + 464;
+  const solids = []; // vòng bao gần đúng của vật đã đặt, để các vật không đè lên nhau
+  const clearFor = (x, y, pad) => roadDist(x, y) > 27 + pad && conns.every(c => Math.hypot(x - c.x, y - c.y) > 60) && Math.hypot(x - hub.x, y - hub.y) > 44;
+  const spaced = (x, y, r) => solids.every(s => Math.hypot(x - s.x, y - s.y) > r + s.r);
+  const pondNorm = (x, y) => { if (!ch.ponds.length) return 9; const p = ch.ponds[0]; const dx = (x - p.cx) / p.rx, dy = (y - p.cy) / p.ry; return Math.hypot(dx, dy); };
+  const localBlocked = (x, y) => { // va chạm nội bộ của ô (bán kính người chơi 15), dùng khi chọn điểm hoạt động
+    for (const rc of ch.rects) if (rectHit(x, y, 15, rc)) return true;
+    for (const tr of ch.trees) if (Math.hypot(x - tr.x, y - (tr.y + 14)) < 15 + tr.r * 0.45) return true;
+    for (const b of ch.circles) if (Math.hypot(x - b.x, y - b.y) < 15 + b.r * 0.7) return true;
+    for (const p of ch.ponds){
+      const dx = (x - p.cx) / p.rx, dy = (y - p.cy) / p.ry;
+      if (Math.hypot(dx, dy) < 1.03 && (!p.bridge || parkSegDist(x, y, p.bridge.x1, p.bridge.y1, p.bridge.x2, p.bridge.y2) > 24)) return true;
+    }
+    return false;
+  };
+  /* AO NHỎ (công viên 50%, đồng cỏ 18%): thử nhiều tâm; tâm không nằm trên đường.
+     Nếu mặt ao đè lên đường thì đoạn đường gần nhất thành CẦU GỖ bắc qua ao theo
+     đúng hướng đoạn đường đó, và mọi điểm đường nằm trong ao phải nằm trên dải cầu,
+     không đạt thì bỏ ứng viên (thà không có ao còn hơn có ao cắt đứt đường). */
+  const pondChance = ch.theme === 'park' ? 0.5 : ch.theme === 'meadow' ? 0.18 : 0;
+  if (rnd() < pondChance){
+    for (let tries = 0; tries < 40 && !ch.ponds.length; tries++){
+      const pcx = xMin + 60 + rnd() * Math.max(10, xMax - xMin - 120), pcy = yMin + 60 + rnd() * Math.max(10, yMax - yMin - 120);
+      const rx = 66 + rnd() * 42, ry = rx * (0.72 + rnd() * 0.2);
+      if (roadDist(pcx, pcy) < 26) continue;
+      const pond = { cx: Math.round(pcx), cy: Math.round(pcy), rx: Math.round(rx), ry: Math.round(ry), bridge: null };
+      let bs = null, bd = 1e9;
+      for (const s of ch.roadSegs){ const dd = parkSegDist(pcx, pcy, s[0].x, s[0].y, s[1].x, s[1].y); if (dd < bd){ bd = dd; bs = s; } }
+      const insidePts = [];
+      for (const curve of ch.roadCurves) for (const p of curve){
+        const dx = (p.x - pond.cx) / pond.rx, dy = (p.y - pond.cy) / pond.ry;
+        if (Math.hypot(dx, dy) < 1.0) insidePts.push(p);
+      }
+      let ok = true;
+      if (insidePts.length){
+        let dx = bs[1].x - bs[0].x, dy = bs[1].y - bs[0].y; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+        const along = Math.sqrt(Math.max(pond.rx * pond.rx * dx * dx + pond.ry * pond.ry * dy * dy, 900));
+        pond.bridge = { x1: pond.cx - dx * along * 1.3, y1: pond.cy - dy * along * 1.3, x2: pond.cx + dx * along * 1.3, y2: pond.cy + dy * along * 1.3 };
+        for (const p of insidePts){ if (parkSegDist(p.x, p.y, pond.bridge.x1, pond.bridge.y1, pond.bridge.x2, pond.bridge.y2) > 26){ ok = false; break; } }
+      }
+      if (!ok) continue;
+      ch.ponds.push(pond); solids.push({ x: pond.cx, y: pond.cy, r: Math.max(rx, ry) * 0.55 });
+    }
+  }
+  const cand = () => ({ x: xMin + rnd() * (xMax - xMin), y: yMin + rnd() * (yMax - yMin) });
+  function placeTrees(n){
+    let tries = 0;
+    while (n > 0 && tries < n * 60){ tries++;
+      const p = cand(), r = 20 + Math.floor(rnd() * 9);
+      if (!clearFor(p.x, p.y, 22) || pondNorm(p.x, p.y) < 1.3 || !spaced(p.x, p.y, r + 8)) continue;
+      const tr = { x: Math.round(p.x), y: Math.round(p.y), r };
+      ch.trees.push(tr); solids.push({ x: tr.x, y: tr.y, r: r + 6 }); n--;
+    }
+  }
+  function placeBushes(n){
+    let tries = 0;
+    while (n > 0 && tries < n * 60){ tries++;
+      const p = cand(), r = 11 + Math.floor(rnd() * 8);
+      if (!clearFor(p.x, p.y, 6) || pondNorm(p.x, p.y) < 1.12 || !spaced(p.x, p.y, r + 2)) continue;
+      const b = { x: Math.round(p.x), y: Math.round(p.y), r, seed: rnd() * 10 };
+      ch.circles.push(b); solids.push({ x: b.x, y: b.y, r: r + 2 }); n--;
+    }
+  }
+  function placeBeds(n){
+    let tries = 0;
+    while (n > 0 && tries < n * 60){ tries++;
+      const p = cand();
+      if (!clearFor(p.x, p.y, 30) || pondNorm(p.x, p.y) < 1.3 || !spaced(p.x, p.y, 36)) continue;
+      const bx = Math.round(p.x), by = Math.round(p.y);
+      ch.beds.push({ x: bx, y: by, seed: rnd() * 10 });
+      ch.rects.push({ x: bx - 28, y: by - 15, w: 56, h: 30 });
+      solids.push({ x: bx, y: by, r: 34 }); n--;
+    }
+  }
+  function placeBenches(n){
+    let tries = 0;
+    while (n > 0 && tries < n * 60){ tries++;
+      const p = cand();
+      if (!clearFor(p.x, p.y, 24) || pondNorm(p.x, p.y) < 1.25 || !spaced(p.x, p.y, 30)) continue;
+      const bx = Math.round(p.x), by = Math.round(p.y);
+      ch.benches.push({ x: bx, y: by });
+      ch.rects.push({ x: bx - 27, y: by - 11, w: 54, h: 22 });
+      solids.push({ x: bx, y: by, r: 28 }); n--;
+    }
+  }
+  function placeLamps(n){
+    let tries = 0;
+    while (n > 0 && tries < n * 60){ tries++;
+      const p = cand();
+      if (!clearFor(p.x, p.y, 10) || pondNorm(p.x, p.y) < 1.2 || !spaced(p.x, p.y, 12)) continue;
+      const lx = Math.round(p.x), ly = Math.round(p.y);
+      ch.lamps.push({ x: lx, y: ly });
+      ch.rects.push({ x: lx - 6, y: ly - 6, w: 12, h: 12 });
+      solids.push({ x: lx, y: ly, r: 10 }); n--;
+    }
+  }
+  function placeHouses(n){
+    let tries = 0;
+    while (n > 0 && tries < n * 50){ tries++;
+      const w = 104 + Math.floor(rnd() * 36), h = 88 + Math.floor(rnd() * 30);
+      const p = cand(), hx = Math.round(p.x - w / 2), hy = Math.round(p.y - h / 2);
+      if (hx < xMin || hy < yMin || hx + w > xMax || hy + h > yMax) continue;
+      if (!clearFor(p.x, p.y, Math.max(w, h) * 0.36) || pondNorm(p.x, p.y) < 1.5 || !spaced(p.x, p.y, Math.max(w, h) / 2 + 12)) continue;
+      const roof = ['#c65a4a', '#5b8def', '#e3ac33', '#3d9970'][Math.floor(rnd() * 4)];
+      ch.houses.push({ x: hx, y: hy, w, h, roof });
+      ch.rects.push({ x: hx, y: hy, w, h });
+      solids.push({ x: p.x, y: p.y, r: Math.max(w, h) / 2 + 8 });
+      // Hàng rào gỗ trước nhà, chừa cổng ở giữa; chỉ dựng khi không vướng đường/ao
+      const fy = hy + h + 14;
+      if (fy < yMax && roadDist(p.x, fy) > 44 && pondNorm(p.x, fy) > 1.3){
+        const f1 = { x: hx - 4, y: fy, w: Math.round(w * 0.4), h: 8 }, f2 = { x: hx + Math.round(w * 0.6), y: fy, w: Math.round(w * 0.4) + 4, h: 8 };
+        ch.fences.push(f1, f2); ch.rects.push(f1, f2);
+      }
+      n--;
+    }
+  }
+  function tryStallAt(cx2, cy2, relaxed){
+    const rx = Math.round(cx2 - 44), ry = Math.round(cy2 - 28);
+    if (rx < xMin - 30 || rx + 88 > xMax + 30 || ry < yMin - 30 || ry + 56 > yMax + 30) return false;
+    if (relaxed ? roadDist(cx2, cy2) < 34 : !clearFor(cx2, cy2, 46)) return false;
+    if (pondNorm(cx2, cy2) < 1.5 || !spaced(cx2, cy2, relaxed ? 40 : 58)) return false;
+    if (localBlocked(cx2, cy2 + 52)) return false; // điểm đứng trước quầy phải đi được
+    ch.rects.push({ x: rx, y: ry, w: 88, h: 56 });
+    ch.stalls.push({ x: cx2, y: cy2 + 52, rx, ry });
+    solids.push({ x: cx2, y: cy2, r: 52 });
+    return true;
+  }
+  function placeStalls(n){
+    let placed = 0, tries = 0;
+    while (placed < n && tries < 90){ tries++; const p = cand(); if (tryStallAt(p.x, p.y, false)) placed++; }
+    // Dự phòng quanh hub theo 8 hướng để ô chợ nào cũng có ít nhất một quầy bán
+    let guard = 0;
+    while (placed < n && guard++ < 3){
+      let done = false;
+      for (let i = 0; i < 8 && !done; i++){
+        const a = rnd() * 6.28 + i * 0.785;
+        done = tryStallAt(hub.x + Math.cos(a) * 138, hub.y + Math.sin(a) * 138, true);
+      }
+      if (done) placed++; else break;
+    }
+  }
+  if (ch.theme === 'residential'){ placeHouses(2 + Math.floor(rnd() * 2)); placeTrees(3 + Math.floor(rnd() * 3)); placeBeds(1 + Math.floor(rnd() * 2)); placeLamps(2); placeBushes(3); placeBenches(1); }
+  else if (ch.theme === 'park'){ placeTrees(7 + Math.floor(rnd() * 4)); placeBenches(3); placeLamps(3); placeBeds(2); placeBushes(5); }
+  else if (ch.theme === 'meadow'){ placeTrees(2 + Math.floor(rnd() * 3)); placeBushes(6); placeBeds(1); placeBenches(1); }
+  else if (ch.theme === 'market'){ placeStalls(2); placeTrees(2 + Math.floor(rnd() * 2)); placeLamps(3); placeBushes(2); placeBeds(1); }
+  else { placeTrees(11 + Math.floor(rnd() * 4)); placeBushes(7); placeBenches(1); if (rnd() < 0.5) placeLamps(1); }
+  /* Điểm hoạt động (chỉ ô quanh người chơi mới được tải nên ô nào có là ô đó đang hoạt
+     động): lá vàng, chậu hoa tưới, chỗ mèo cam xuất hiện. Tất cả dùng lại đúng hệ
+     thống lá/chậu/mèo/Xu/sticker sẵn có, không thêm hệ thống mới. */
+  const leafN = { park: 2, meadow: 2, forest: 1, residential: 1, market: 0 }[ch.theme];
+  for (let i = 0, tries = 0; i < leafN && tries < 60; tries++){
+    const p = cand();
+    if (roadDist(p.x, p.y) < 14 || pondNorm(p.x, p.y) < 1.12 || localBlocked(p.x, p.y)) continue;
+    ch.leaves.push({ x: Math.round(p.x), y: Math.round(p.y), got: false, ph: rnd() * 6 }); i++;
+  }
+  const potN = ch.theme === 'residential' ? 1 : ch.theme === 'park' ? (rnd() < 0.7 ? 1 : 0) : ch.theme === 'meadow' ? (rnd() < 0.5 ? 1 : 0) : 0;
+  for (let i = 0, tries = 0; i < potN && tries < 60; tries++){
+    const p = cand();
+    if (roadDist(p.x, p.y) < 20 || pondNorm(p.x, p.y) < 1.15 || localBlocked(p.x, p.y)) continue;
+    ch.pots.push({ x: Math.round(p.x), y: Math.round(p.y), watered: false }); i++;
+  }
+  if (rnd() < 0.42){ // mèo cam chỉ ghé một số ô, theo đúng hạt giống của ô đó
+    for (let tries = 0; tries < 40 && !ch.catSpot; tries++){
+      const p = cand();
+      if (pondNorm(p.x, p.y) < 1.12 || localBlocked(p.x, p.y)) continue;
+      ch.catSpot = { x: Math.round(p.x), y: Math.round(p.y) };
+    }
+  }
+  return ch;
+}
+/* Cache hình tĩnh riêng cho từng ô (nền cỏ theo chủ đề, đường đất, ao + cầu, nhà,
+   hàng rào, quầy, cây, ghế, đèn, luống hoa, bụi cỏ): vẽ một lần khi ô sinh, dán lại
+   mỗi khung khi ô nằm trong tầm camera. Tổng số cache bị chặn bởi số ô đang giữ
+   (tối đa 25), ô bị gỡ khỏi bộ nhớ thì cache cũng mất theo. */
+function buildChunkCache(ch){
+  const cvs = document.createElement('canvas'); cvs.width = CHUNK / 2; cvs.height = CHUNK / 2;
+  const g = cvs.getContext('2d');
+  g.setTransform(0.5, 0, 0, 0.5, -ch.x0 / 2, -ch.y0 / 2); // vẽ thẳng bằng tọa độ thế giới
+  const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const C = (x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); };
+  const h2 = (a, b) => { const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return n - Math.floor(n); };
+  const base = { residential: '#7aa75c', park: '#74a758', meadow: '#86b364', market: '#7fae60', forest: '#6f9e50' }[ch.theme];
+  const bx0 = ch.gate ? 2050 : ch.x0; // ô cổng đông: phần x<2050 là đất công viên sẵn có, để trong suốt cho lớp trung tâm vẽ
+  R(bx0, ch.y0, ch.x0 + CHUNK - bx0, CHUNK, base);
+  for (let tx = bx0; tx < ch.x0 + CHUNK; tx += 32) for (let ty = ch.y0; ty < ch.y0 + CHUNK; ty += 32){
+    const hh = h2(tx + ch.cx * 7, ty + ch.cy * 13);
+    if (hh < 0.34) R(tx, ty, 32, 32, 'rgba(46,84,32,.07)');
+    else if (hh > 0.78) R(tx, ty, 32, 32, 'rgba(255,252,220,.06)');
+  }
+  // Đường đất: viền sẫm + lõi sáng, cùng tông và bề rộng với lối công viên
+  for (const curve of ch.roadCurves){
+    g.strokeStyle = '#b89a68'; g.lineWidth = 64; g.lineJoin = 'round'; g.lineCap = 'round';
+    g.beginPath(); curve.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke();
+    g.strokeStyle = '#d3ba8a'; g.lineWidth = 54;
+    g.beginPath(); curve.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke();
+  }
+  // Ao: vành cát + hai lớp nước; cầu gỗ: dải gỗ dày + vạch ván ngang
+  for (const p of ch.ponds){
+    g.fillStyle = '#dcc491'; g.beginPath(); g.ellipse(p.cx, p.cy, p.rx * 1.13, p.ry * 1.13, 0, 0, 6.3); g.fill();
+    g.fillStyle = '#57a8d4'; g.beginPath(); g.ellipse(p.cx, p.cy, p.rx, p.ry, 0, 0, 6.3); g.fill();
+    g.fillStyle = '#6cbbe2'; g.beginPath(); g.ellipse(p.cx, p.cy, p.rx * 0.8, p.ry * 0.8, 0, 0, 6.3); g.fill();
+    if (p.bridge){
+      g.strokeStyle = '#7a4a26'; g.lineWidth = 52; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(p.bridge.x1, p.bridge.y1); g.lineTo(p.bridge.x2, p.bridge.y2); g.stroke();
+      g.strokeStyle = '#b98347'; g.lineWidth = 44;
+      g.beginPath(); g.moveTo(p.bridge.x1, p.bridge.y1); g.lineTo(p.bridge.x2, p.bridge.y2); g.stroke();
+      g.strokeStyle = 'rgba(70,42,18,.5)'; g.lineWidth = 2;
+      const L = Math.hypot(p.bridge.x2 - p.bridge.x1, p.bridge.y2 - p.bridge.y1) || 1;
+      const nx = -(p.bridge.y2 - p.bridge.y1) / L, ny = (p.bridge.x2 - p.bridge.x1) / L;
+      for (let s = 8; s < L; s += 11){
+        const qx = p.bridge.x1 + (p.bridge.x2 - p.bridge.x1) * (s / L), qy = p.bridge.y1 + (p.bridge.y2 - p.bridge.y1) * (s / L);
+        g.beginPath(); g.moveTo(qx - nx * 21, qy - ny * 21); g.lineTo(qx + nx * 21, qy + ny * 21); g.stroke();
+      }
+    }
+  }
+  // Nhà nhỏ khu dân cư: tường kem, mái tam giác có màu theo hạt giống, cửa + cửa sổ
+  for (const hs of ch.houses){
+    R(hs.x - 4, hs.y + hs.h - 4, hs.w + 8, 9, 'rgba(62,38,18,.18)');
+    R(hs.x, hs.y + 16, hs.w, hs.h - 16, '#f2e3c2'); R(hs.x, hs.y + 16, hs.w, 6, '#fff3d6');
+    g.fillStyle = hs.roof; g.beginPath(); g.moveTo(hs.x - 8, hs.y + 22); g.lineTo(hs.x + hs.w / 2, hs.y - 14); g.lineTo(hs.x + hs.w + 8, hs.y + 22); g.closePath(); g.fill();
+    g.strokeStyle = '#4a2e1f'; g.lineWidth = 3; g.stroke();
+    R(hs.x + hs.w / 2 - 11, hs.y + hs.h - 34, 22, 34, '#8a5a34'); R(hs.x + hs.w / 2 - 11, hs.y + hs.h - 34, 22, 4, '#a5713f');
+    R(hs.x + 12, hs.y + 34, 20, 18, '#aee2ff'); R(hs.x + hs.w - 32, hs.y + 34, 20, 18, '#aee2ff');
+  }
+  for (const f of ch.fences){ R(f.x, f.y, f.w, f.h, '#8a5a2e'); R(f.x, f.y, f.w, 3, '#a5713f'); }
+  // Quầy quà vặt ở ô chợ: cột gỗ, mái bạt sọc xanh lá/trắng, mặt quầy, hũ kẹo (cùng kiểu quầy trung tâm)
+  for (const st of ch.stalls){
+    const sx = st.rx, sy = st.ry;
+    R(sx + 2, sy - 34, 6, 90, '#7a4a26'); R(sx + 80, sy - 34, 6, 90, '#7a4a26');
+    for (let i = 0; i < 8; i++) R(sx - 4 + i * 12, sy - 48, 12, 22, i % 2 ? '#f0ead8' : '#5d8a4a');
+    R(sx - 6, sy - 52, 100, 5, '#6e4525');
+    R(sx - 2, sy + 10, 92, 8, '#c49a63'); R(sx + 2, sy + 18, 84, 32, '#a5713f'); R(sx + 2, sy + 44, 84, 6, '#8a5a2e');
+    ['#cf4438', '#e3ac33', '#5d8a4a', '#7ba7c9'].forEach((kc, ki) => {
+      R(sx + 8 + ki * 20, sy - 4, 12, 12, '#e8e2d2'); R(sx + 8 + ki * 20, sy - 4, 12, 3, '#b8ab8e');
+      R(sx + 10 + ki * 20, sy + 1, 3, 3, kc); R(sx + 15 + ki * 20, sy + 1, 3, 3, kc);
+    });
+  }
+  // Luống hoa, bụi cỏ, ghế đá, cột đèn: bản tĩnh của đúng các vật ở khu công viên
+  for (const b of ch.beds){
+    R(b.x - 28, b.y - 15, 56, 30, '#6e4525'); R(b.x - 25, b.y - 12, 50, 24, '#7c4f2a');
+    const fc = ['#ff7d9c', '#ffd23e', '#ffffff', '#e5a0b6'];
+    for (let fi = 0; fi < 9; fi++){
+      const fx2 = b.x - 20 + (fi % 3) * 20 + Math.sin(b.seed + fi) * 3, fy2 = b.y - 7 + Math.floor(fi / 3) * 8;
+      R(fx2 - 3, fy2 + 1, 6, 3, '#2f7d32');
+      C(fx2, fy2 - 2, 3.4, fc[(fi + Math.floor(b.seed)) % 4]);
+    }
+  }
+  for (const b of ch.circles){
+    C(b.x, b.y, b.r, '#2f7d32'); C(b.x + b.r * 0.7, b.y + 3, b.r * 0.72, '#2f7d32'); C(b.x - b.r * 0.7, b.y + 3, b.r * 0.72, '#2f7d32');
+    C(b.x - 3, b.y - 4, b.r * 0.66, '#43a047');
+  }
+  for (const bn of ch.benches){
+    R(bn.x - 27, bn.y - 10, 54, 7, '#a5713f'); R(bn.x - 27, bn.y - 10, 54, 2, '#c49a63');
+    R(bn.x - 27, bn.y + 1, 54, 6, '#8a5a2e');
+    R(bn.x - 23, bn.y + 7, 6, 8, '#6e4525'); R(bn.x + 17, bn.y + 7, 6, 8, '#6e4525');
+  }
+  for (const l of ch.lamps){
+    R(l.x - 2, l.y - 34, 5, 36, '#4a4a52'); R(l.x - 6, l.y - 42, 13, 10, '#ffd94d'); R(l.x - 6, l.y - 42, 13, 3, '#fff3b0');
+  }
+  // Cây tĩnh cho ô vùng: thân + tán ba lớp xanh (bản không đung đưa của cây trung tâm)
+  for (const tr of ch.trees){
+    R(tr.x - 11, tr.y + 31, 22, 5, 'rgba(62,38,18,.20)');
+    R(tr.x - 5, tr.y + 6, 10, 28, '#6e4525'); R(tr.x - 5, tr.y + 6, 4, 28, '#8a5a2e');
+    C(tr.x, tr.y - 10, tr.r + 9, '#256b2a');
+    C(tr.x - 6, tr.y - 16, tr.r, '#35913c');
+    C(tr.x + 7, tr.y - 13, tr.r * 0.72, '#43a047');
+    C(tr.x - 10, tr.y - 24, tr.r * 0.34, '#8fd67a');
+  }
+  ch.cv = cvs;
+}
+/* Quản lý ô quanh người chơi: ô mới vào bán kính thì xếp hàng sinh dần (tối đa 1 ô
+   mỗi khung hình để không khựng), ô ra khỏi bán kính 2 thì gỡ khỏi bộ nhớ. Khi cần
+   ngay (vào Chơi tự do, dịch chuyển Về nhà) thì sinh đồng bộ cả vùng quanh. */
+function ensureChunk(cx, cy, snap){
+  if (isCoreCell(cx, cy)) return;
+  const k = chunkKey(cx, cy);
+  if (chunkMap.has(k)) return;
+  if (snap){
+    const ch = genChunk(cx, cy); buildChunkCache(ch); chunkMap.set(k, ch);
+  } else if (!chunkQueue.some(q => q.cx === cx && q.cy === cy)) chunkQueue.push({ cx, cy });
+}
+function syncChunksAround(pc, snap){
+  for (let dx = -CHUNK_R; dx <= CHUNK_R; dx++) for (let dy = -CHUNK_R; dy <= CHUNK_R; dy++) ensureChunk(pc.cx + dx, pc.cy + dy, snap);
+  for (const [k, ch] of chunkMap){
+    if (Math.max(Math.abs(ch.cx - pc.cx), Math.abs(ch.cy - pc.cy)) > CHUNK_R) chunkMap.delete(k);
+  }
+  chunkQueue = chunkQueue.filter(q => Math.max(Math.abs(q.cx - pc.cx), Math.abs(q.cy - pc.cy)) <= CHUNK_R);
+}
+function applyChunkCat(ch){
+  if (ch && ch.catSpot) CAT_POS = { x: ch.catSpot.x, y: ch.catSpot.y };
+  else if (!ch) CAT_POS = { x: catHomeSpot.x, y: catHomeSpot.y };
+}
+function chunkTick(){
+  if (!freeMode) return;
+  const pc = cellOf(player.x, player.y);
+  if (!playerCell || pc.cx !== playerCell.cx || pc.cy !== playerCell.cy){
+    playerCell = pc;
+    syncChunksAround(pc, false);
+    applyChunkCat(chunkMap.get(chunkKey(pc.cx, pc.cy)));
+    saveExt(); // lưu kèm vị trí Chơi tự do mới nhất (định dạng cũ vẫn đọc được)
+  }
+  if (chunkQueue.length){
+    chunkQueue.sort((a, b) => (Math.abs(a.cx - pc.cx) + Math.abs(a.cy - pc.cy)) - (Math.abs(b.cx - pc.cx) + Math.abs(b.cy - pc.cy)));
+    const q = chunkQueue.shift();
+    if (Math.max(Math.abs(q.cx - pc.cx), Math.abs(q.cy - pc.cy)) <= CHUNK_R && !chunkMap.has(chunkKey(q.cx, q.cy))){
+      const ch = genChunk(q.cx, q.cy); buildChunkCache(ch); chunkMap.set(chunkKey(q.cx, q.cy), ch);
+      if (q.cx === pc.cx && q.cy === pc.cy) applyChunkCat(ch);
+      // Ô vừa sinh có thể có vật rơi đúng chỗ bé đang đứng (sinh sau khi bé đã đi vào):
+      // nhích bé ra điểm trống gần nhất cho khỏi kẹt
+      if (blocked(player.x, player.y, player.x, player.y)){
+        const s = findSafeNear(player.x, player.y);
+        if (s){ player.x = s.x; player.y = s.y; }
+      }
+    }
+  }
+}
+function findSafeNear(x, y){
+  if (!blocked(x, y, x, y)) return { x, y };
+  for (let r = 24; r <= 180; r += 24) for (let i = 0; i < 12; i++){
+    const a = i / 12 * Math.PI * 2, nx = x + Math.cos(a) * r, ny = y + Math.sin(a) * r;
+    if (!blocked(nx, ny, nx, ny)) return { x: nx, y: ny };
+  }
+  return null;
+}
 
 /* Vị trí đồ nhặt trong nhà (đều nằm trên mặt bàn/kệ của bố cục mới) */
 const SPOTS = {
@@ -516,8 +947,15 @@ function saveGame(){
 /* ---------- Tiến độ MỞ RỘNG (chơi tự do): lưu riêng, không đụng lưu truyện chính ---------- */
 const EXT_KEY = 'mot-ngay-jadoo-ext-v1';
 let freeMode = false;
-let ext = (function(){ try { const s = JSON.parse(localStorage.getItem(EXT_KEY)); if (s && typeof s.xu === 'number' && Array.isArray(s.stickers)) return { done: !!s.done, xu: s.xu, stickers: s.stickers }; } catch(e){} return { done: false, xu: 0, stickers: [] }; })();
-function saveExt(){ try { localStorage.setItem(EXT_KEY, JSON.stringify(ext)); } catch(e){} }
+let ext = (function(){ try { const s = JSON.parse(localStorage.getItem(EXT_KEY)); if (s && typeof s.xu === 'number' && Array.isArray(s.stickers)) return { done: !!s.done, xu: s.xu, stickers: s.stickers, fpx: typeof s.fpx === 'number' ? s.fpx : undefined, fpy: typeof s.fpy === 'number' ? s.fpy : undefined }; } catch(e){} return { done: false, xu: 0, stickers: [] }; })();
+function saveExt(){
+  /* Lưu mở rộng: thêm vị trí người chơi trong Chơi tự do (fpx/fpy). Bản lưu cũ không
+     có hai trường này vẫn đọc được bình thường (thiếu thì vào Chơi tự do từ nhà). */
+  const data = { done: ext.done, xu: ext.xu, stickers: ext.stickers };
+  if (typeof ext.fpx === 'number' && typeof ext.fpy === 'number'){ data.fpx = ext.fpx; data.fpy = ext.fpy; }
+  if (freeMode){ data.fpx = Math.round(player.x); data.fpy = Math.round(player.y); ext.fpx = data.fpx; ext.fpy = data.fpy; }
+  try { localStorage.setItem(EXT_KEY, JSON.stringify(data)); } catch(e){}
+}
 function updateXuHud(){ document.getElementById('xuHud').textContent = '🪙 Xu: ' + ext.xu; }
 /* Trạng thái riêng của một lượt chơi tự do (làm mới mỗi lần vào) */
 let catFed = false, watered = [false, false, false, false, false], candyTray = 0, leavesFree = [];
@@ -681,7 +1119,7 @@ function refreshFreeQuest(){
   else if (!ext.stickers.includes('Chữ đẹp')) txt = 'Chơi tự do: vào lớp chơi "Tìm chữ cái" ở bảng đen nhé!';
   else if (!ext.stickers.includes('Nhanh nhẹn')) txt = 'Chơi tự do: nhặt lá vàng ở sân trường và công viên (' + got + '/5)';
   else if (!ext.stickers.includes('Trái tim ấm')) txt = 'Chơi tự do: cho mèo cam ăn và tưới hết 5 chậu hoa (trước nhà và trong công viên) nhé!';
-  else txt = 'Chơi tự do: đi dạo, nói chuyện với mọi người và mua quà ở quầy nhé!';
+  else txt = 'Chơi tự do: đi qua các cổng để khám phá vùng đất mới, mệt thì bấm nút 🏠 Về nhà nhé!';
   questEl.innerHTML = '<span class="qtext">' + txt + '</span><div class="qmeta"><small></small><div id="dots"></div></div><span class="qicon" aria-hidden="true">🎯</span>';
   questEl.classList.remove('collapsed');
   scheduleQuestCollapse();
@@ -691,6 +1129,22 @@ function spawnLeaves(){
   for (let i = 0; i < 3; i++) leavesFree.push({ x: 905 + Math.random() * 420, y: 645 + Math.random() * 285, got: false, ph: Math.random() * 6 });
   // 2 lá nữa rơi ở các điểm cỏ đã sinh sẵn trong công viên
   for (let i = 0; i < 2 && i < PARK_LEAF_SPOTS.length; i++){ const s = PARK_LEAF_SPOTS[i]; leavesFree.push({ x: s.x, y: s.y, got: false, ph: Math.random() * 6 }); }
+}
+/* Nhặt một lá vàng (dùng chung cho lá ở khu trung tâm và lá trong các ô vùng sinh):
+   tổng số lá tính gộp cả hai nguồn, đủ 5 lá thì nhận sticker Nhanh nhẹn như cũ */
+function onLeafPickup(x, y){
+  sfx('pick'); burstSparkle(x, y);
+  const total = leavesFree.filter(l => l.got).length + chunkLeafGot;
+  toast('🍂 Nhặt lá vàng: ' + total + '/5');
+  if (total >= 5 && !ext.stickers.includes('Nhanh nhẹn')){ gainXu(10); addExtSticker('Nhanh nhẹn'); }
+  refreshFreeQuest();
+}
+/* Tưới chậu hoa trong ô vùng sinh: dùng lại hệ Xu sẵn có, thưởng nhỏ 2 Xu mỗi chậu */
+function waterChunkPot(pt){
+  pt.watered = true; sfx('water');
+  burstSparkle(pt.x, pt.y - 8);
+  ext.xu += 2; saveExt(); updateXuHud(); sfx('coin');
+  toast('💧 Tưới hoa ở vùng mới: +2 Xu!');
 }
 /* Thoại mới luân phiên trong chơi tự do */
 const FREE_TALK = {
@@ -847,6 +1301,12 @@ function freeThings(){
   if (!catFed) T.push({ x: CAT_POS.x, y: CAT_POS.y + 18, label: 'Cho mèo ăn', act: feedCat });
   else T.push({ x: CAT_POS.x, y: CAT_POS.y + 18, label: 'Vuốt mèo', act: petCat });
   FLOWERS.forEach((f, i) => { if (!watered[i]) T.push({ x: f.x, y: f.y + 16, label: 'Tưới chậu hoa', act: () => waterFlower(i) }); });
+  /* Hoạt động trong các ô vùng sinh đang tải: quầy quà ở ô chợ mở đúng hệ thống mua
+     bán sẵn có, chậu hoa ở ô vùng tưới được như chậu ở khu trung tâm */
+  for (const ch of chunkMap.values()){
+    for (const st of ch.stalls) T.push({ x: st.x, y: st.y, label: 'Quầy quà vặt', act: openShop });
+    for (const pt of ch.pots) if (!pt.watered) T.push({ x: pt.x, y: pt.y + 16, label: 'Tưới chậu hoa', act: () => waterChunkPot(pt) });
+  }
   return T;
 }
 function startFree(){
@@ -858,7 +1318,20 @@ function startFree(){
   freeMode = true; started = true; step = 0; evening = 0;
   catFed = false; watered = [false, false, false, false, false]; candyTray = 0; spawnLeaves();
   CAT_POS = Math.random() < 0.5 ? { x: 556, y: 468 } : { x: CAT_PARK_SPOT.x, y: CAT_PARK_SPOT.y }; // mèo luân phiên: chỗ cũ gần vạch qua đường, hoặc bờ ao trong công viên
-  player.x = 265; player.y = 300; player.dir = 'down'; player.face = 'happy'; player.vx = 0; player.vy = 0;
+  catHomeSpot = { x: CAT_POS.x, y: CAT_POS.y };
+  /* Vào Chơi tự do tại vị trí đã lưu của lượt trước (có thể ở tít trong vùng sinh);
+     chưa có vị trí lưu thì bắt đầu ở nhà như cũ. Sinh đồng bộ cả vùng ô quanh điểm
+     xuất phát rồi kiểm tra điểm đó có trống không, kẹt vật thì nhích ra chỗ gần nhất. */
+  player.x = 265; player.y = 300;
+  if (typeof ext.fpx === 'number' && typeof ext.fpy === 'number' && isFinite(ext.fpx) && isFinite(ext.fpy)){ player.x = ext.fpx; player.y = ext.fpy; }
+  player.dir = 'down'; player.face = 'happy'; player.vx = 0; player.vy = 0;
+  chunkLeafGot = 0; chunkQueue = []; playerCell = null;
+  syncChunksAround(cellOf(player.x, player.y), true);
+  const sfree = findSafeNear(player.x, player.y);
+  if (sfree){ player.x = sfree.x; player.y = sfree.y; }
+  playerCell = cellOf(player.x, player.y);
+  applyChunkCat(chunkMap.get(chunkKey(playerCell.cx, playerCell.cy)));
+  cam.x = player.x - VW / 2; cam.y = player.y - VH / 2; camVX = 0; camVY = 0; lookSmX = 0; lookSmY = 0;
   document.getElementById('xuHud').style.display = '';
   document.getElementById('diaryBtn').style.display = '';
   updateXuHud(); refreshFreeQuest();
@@ -869,9 +1342,51 @@ function startFree(){
 }
 function exitFreeUI(){
   freeMode = false;
+  chunkMap.clear(); chunkQueue = []; playerCell = null; // rời Chơi tự do: gỡ hết ô vùng khỏi bộ nhớ
   document.getElementById('xuHud').style.display = 'none';
   document.getElementById('diaryBtn').style.display = 'none';
 }
+/* ---------- NÚT "VỀ NHÀ": dịch chuyển nhanh về nhà Jadoo từ bất kỳ đâu ----------
+   Hiện ở cả hai chế độ (điều kiện hiện cập nhật mỗi khung hình trong update):
+   Chơi tự do thì hiện suốt; truyện chính cũng hiện nhưng chỉ dịch chuyển VỀ NHÀ nên
+   không phá trình tự: bước truyện, đồ đã nhặt và tiến độ giữ nguyên, mũi tên chỉ
+   đường tự tính lại theo vị trí mới. Đang mở hội thoại, đang ở bước đi ngủ (8) hoặc
+   đã mở nhật ký (9) thì nút ẩn để không cắt ngang đoạn truyện. */
+const homeBtn = document.getElementById('homeBtn');
+const fadeScr = document.getElementById('fadeScr');
+let teleporting = false;
+function teleportHome(){
+  if (teleporting || !started || dlgOpen) return;
+  teleporting = true; audioInit();
+  fadeScr.style.opacity = '1'; // mờ nhanh ra
+  setTimeout(() => {
+    /* Điểm an toàn: giữa phòng khách nhà Jadoo (265,300), chính là điểm xuất phát
+       của cả hai chế độ, đã kiểm chứng trống đồ đạc ở mọi bố cục nội thất */
+    player.x = 265; player.y = 300; player.vx = 0; player.vy = 0; player.dir = 'down';
+    if (freeMode){
+      cam.x = player.x - VW / 2; cam.y = player.y - VH / 2;
+      /* Về khu trung tâm: ô vùng xa tự gỡ khỏi bộ nhớ theo đúng cơ chế bán kính 2 ô,
+         mèo quay về chỗ ở khu trung tâm, vị trí lưu cập nhật về nhà */
+      playerCell = null; chunkQueue = [];
+      syncChunksAround(cellOf(player.x, player.y), true);
+      playerCell = cellOf(player.x, player.y);
+      CAT_POS = { x: catHomeSpot.x, y: catHomeSpot.y };
+      saveExt();
+    } else {
+      cam.x = Math.max(0, Math.min(WORLD.w - VW, player.x - VW / 2));
+      cam.y = Math.max(0, Math.min(WORLD.h - VH, player.y - VH / 2));
+      if (WORLD.w < VW) cam.x = (WORLD.w - VW) / 2;
+      if (WORLD.h < VH) cam.y = (WORLD.h - VH) / 2;
+    }
+    camVX = 0; camVY = 0; lookSmX = 0; lookSmY = 0; // camera bám lại ngay, không lướt đuổi theo
+    burstSparkle(player.x, player.y - 20); // lấp lánh nhẹ ở điểm đến
+    tone(523, 0, .12, 'sine', .09, 784); tone(784, .09, .16, 'sine', .09, 1175); // âm dịch chuyển bằng Web Audio như các âm sẵn có
+    fadeScr.style.opacity = '0'; // mờ lại vào
+    teleporting = false;
+    toast('🏠 Về nhà rồi!');
+  }, 190);
+}
+homeBtn.addEventListener('click', teleportHome);
 function openDiaryFree(){
   renderExtGrid();
   document.getElementById('againBtn').style.display = 'none';
@@ -1169,14 +1684,14 @@ window.addEventListener('pointerdown', () => audioInit(), { once: true });
 /* ---------- Va chạm ---------- */
 function rectHit(x, y, r, rc){ return x + r > rc.x && x - r < rc.x + rc.w && y + r > rc.y && y - r < rc.y + rc.h; }
 function blocked(x, y, px, py){
-  if (x < 20 || y < 20 || x > WORLD.w - 20 || y > WORLD.h - 20) return true;
+  /* Giới hạn mép bản đồ 2050x1000 chỉ áp cho chế độ truyện. Chơi tự do đi qua các
+     cổng ra vùng sinh vô hạn nên không còn mép cứng (va chạm lúc đó do ô vùng lo). */
+  if (!freeMode && (x < 20 || y < 20 || x > WORLD.w - 20 || y > WORLD.h - 20)) return true;
   const all = WALLS.concat(FURN);
   for (const rc of all){
-    // Hàng rào đông của sân trường có cổng (y 692..752) dẫn sang khu công viên
-    if (rc.x === 1366 && rc.y === 592 && rc.h === 382){
-      if (rectHit(x, y, player.r, {x:1366,y:592,w:12,h:100}) || rectHit(x, y, player.r, {x:1366,y:752,w:12,h:222})) return true;
-      continue;
-    }
+    /* Hàng rào đông sân trường đã là hai đoạn rời nhau trong WALLS (hở cổng
+       y 723..791) nên va chạm thường là đủ: trong cổng đi được, ngoài cổng bị
+       chặn, khớp đúng lớp vẽ. */
     if (rectHit(x, y, player.r, rc)) return true;
   }
   for (const t of TREES) if (Math.hypot(x - t.x, y - (t.y + 14)) < player.r + t.r * 0.45) return true;
@@ -1192,12 +1707,37 @@ function blocked(x, y, px, py){
     const bl = bridgeLocal(x, y);
     if (!(bl.t > -0.04 && bl.t < 1.04 && bl.d <= BRIDGE.half - 4)) return true;
   }
-  // Đường: chỉ được ở trên vạch qua đường
-  const inRoad = x > ROAD.x - 4 && x < ROAD.x + ROAD.w + 4;
-  const inCross = y > CROSS.y - 2 && y < CROSS.y + CROSS.h + 2;
-  const wasInCross = py > CROSS.y - 2 && py < CROSS.y + CROSS.h + 2 && px > ROAD.x - 4 && px < ROAD.x + ROAD.w + 4;
-  if (inRoad && !inCross) return true;
-  if (inRoad && inCross && !walkLight() && !wasInCross) return true; // đèn đỏ: không bước vào vạch
+  /* VÙNG SINH (chỉ có ở Chơi tự do): va chạm của các ô vùng quanh điểm kiểm tra.
+     Mỗi ô mang va chạm của chính nó: hình chữ nhật (nhà, rào, quầy, ghế, đèn, luống),
+     vòng tròn (cây, bụi cỏ) và mặt nước ao, trừ dải cầu gỗ bắc qua ao của ô đó. */
+  if (freeMode){
+    const cc = cellOf(x, y);
+    for (let ddx = -1; ddx <= 1; ddx++) for (let ddy = -1; ddy <= 1; ddy++){
+      const ch = chunkMap.get(chunkKey(cc.cx + ddx, cc.cy + ddy));
+      if (!ch) continue;
+      for (const rc of ch.rects) if (rectHit(x, y, player.r, rc)) return true;
+      for (const tr of ch.trees) if (Math.hypot(x - tr.x, y - (tr.y + 14)) < player.r + tr.r * 0.45) return true;
+      for (const b of ch.circles) if (Math.hypot(x - b.x, y - b.y) < player.r + b.r * 0.7) return true;
+      for (const p of ch.ponds){
+        const pdx = (x - p.cx) / p.rx, pdy = (y - p.cy) / p.ry;
+        if (Math.hypot(pdx, pdy) < 1.03){
+          if (!p.bridge) return true;
+          if (parkSegDist(x, y, p.bridge.x1, p.bridge.y1, p.bridge.x2, p.bridge.y2) > 24) return true;
+        }
+      }
+    }
+  }
+  // Đường xe: chỉ được ở trên vạch qua đường. Luật này chỉ tồn tại trong khu trung
+  // tâm; ở vùng sinh không có đường xe nên không áp (truyện chính không đổi vì
+  // người chơi truyện không bao giờ ra khỏi khu trung tâm).
+  const inCoreRect = x >= 0 && x <= WORLD.w && y >= 0 && y <= WORLD.h;
+  if (!freeMode || inCoreRect){
+    const inRoad = x > ROAD.x - 4 && x < ROAD.x + ROAD.w + 4;
+    const inCross = y > CROSS.y - 2 && y < CROSS.y + CROSS.h + 2;
+    const wasInCross = py > CROSS.y - 2 && py < CROSS.y + CROSS.h + 2 && px > ROAD.x - 4 && px < ROAD.x + ROAD.w + 4;
+    if (inRoad && !inCross) return true;
+    if (inRoad && inCross && !walkLight() && !wasInCross) return true; // đèn đỏ: không bước vào vạch
+  }
   return false;
 }
 /* Đèn giao thông: chu kỳ 9 giây = 4 giây xe chạy + 5 giây người đi bộ */
@@ -1300,15 +1840,24 @@ function update(now){
   }
   actBtn.classList.toggle('show', !!nearThing);
   if (nearThing) actBtn.textContent = nearThing.label;
-  // Chơi tự do: đi tới chạm vào lá vàng ở sân là nhặt được
+  /* Nút Về nhà: hiện khi đã vào game, không hội thoại, không màn phủ nào mở, và chưa
+     tới bước đi ngủ/nhật ký (bước 8, 9) để không cắt ngang đoạn truyện cuối ngày */
+  const anyOverlay = document.getElementById('startScr').classList.contains('show') || document.getElementById('diaryScr').classList.contains('show');
+  homeBtn.style.display = (started && !dlgOpen && !anyOverlay && step < 8 && !teleporting) ? '' : 'none';
+  // Chơi tự do: quản lý ô vùng quanh người chơi (sinh dần tối đa 1 ô/khung, gỡ ô xa)
+  if (freeMode && started) chunkTick();
+  // Chơi tự do: đi tới chạm vào lá vàng là nhặt được (lá ở sân/công viên và lá trong ô vùng)
   if (freeMode && started && !dlgOpen){
     for (const lf of leavesFree){
       if (!lf.got && Math.hypot(player.x - lf.x, player.y - lf.y) < 34){
-        lf.got = true; sfx('pick'); burstSparkle(lf.x, lf.y);
-        const c = leavesFree.filter(l => l.got).length;
-        toast('🍂 Nhặt lá vàng: ' + c + '/5');
-        if (c >= 5){ gainXu(10); addExtSticker('Nhanh nhẹn'); }
-        refreshFreeQuest();
+        lf.got = true; onLeafPickup(lf.x, lf.y);
+      }
+    }
+    for (const ch of chunkMap.values()){
+      for (const lf of ch.leaves){
+        if (!lf.got && Math.hypot(player.x - lf.x, player.y - lf.y) < 34){
+          lf.got = true; chunkLeafGot++; onLeafPickup(lf.x, lf.y);
+        }
       }
     }
   }
@@ -1328,10 +1877,17 @@ function update(now){
   lookSmY += (player.vy * 0.08 - lookSmY) * lBlendY;
   if (player.vx === 0 && Math.abs(lookSmX) < 0.3) lookSmX = 0;
   if (player.vy === 0 && Math.abs(lookSmY) < 0.3) lookSmY = 0;
-  let tx2 = Math.max(0, Math.min(WORLD.w - vw, player.x + lookSmX - vw / 2));
-  let ty2 = Math.max(0, Math.min(WORLD.h - vh, player.y + lookSmY - vh / 2));
-  if (WORLD.w < vw) tx2 = (WORLD.w - vw) / 2;
-  if (WORLD.h < vh) ty2 = (WORLD.h - vh) / 2;
+  let tx2, ty2;
+  if (freeMode){
+    /* Chơi tự do: thế giới vô hạn nên camera bám giữa người chơi, không kẹp mép bản đồ */
+    tx2 = player.x + lookSmX - vw / 2;
+    ty2 = player.y + lookSmY - vh / 2;
+  } else {
+    tx2 = Math.max(0, Math.min(WORLD.w - vw, player.x + lookSmX - vw / 2));
+    ty2 = Math.max(0, Math.min(WORLD.h - vh, player.y + lookSmY - vh / 2));
+    if (WORLD.w < vw) tx2 = (WORLD.w - vw) / 2;
+    if (WORLD.h < vh) ty2 = (WORLD.h - vh) / 2;
+  }
   if (dt > 0){
     /* Lò xo giảm chấn (zeta = 1,15: ngay trên tới hạn) tích phân bằng bước con tối đa
        1/120s — đáp ứng giống hệt nhau ở mọi tần số quét. Khi đi đều, lò xo giữ camera
@@ -2276,7 +2832,7 @@ function buildStaticCache(){
     if (h < 0.3) R(tx, ty, 32, 32, 'rgba(46,84,32,.06)');
     else if (h > 0.8) R(tx, ty, 32, 32, 'rgba(255,252,220,.05)');
   }
-  R(YARD.x, YARD.y + 130, YARD.w, 54, '#c9ae7d');
+  R(YARD.x, YARD.y + 130, YARD.w, 54, '#d3ba8a'); // cùng tông đất với lối công viên để tuyến nối liền một phong cách
   R(YARD.x, YARD.y + 130, YARD.w, 4, '#b89a68');
   R(YARD.x, YARD.y + 180, YARD.w, 4, '#b89a68');
   for (let i = 0; i < 130; i++){
@@ -2361,15 +2917,17 @@ function buildStaticCache(){
     const x = PARK.x0 + Math.floor(rnd() * (PARK.w / 2)) * 2, y = Math.floor(rnd() * 500) * 2;
     R(x, y, 2, 2, rnd() < 0.5 ? 'rgba(52,92,38,.20)' : 'rgba(214,236,170,.16)');
   }
-  // Lối đi đất: viền sẫm + lõi sáng, vẽ theo đúng đa tuyến khung đã sinh
+  // Lối đi đất: viền sẫm + lõi sáng, vẽ theo ROUTE_PATH — MỘT nét liền duy nhất từ
+  // trong sân trường qua hai cổng tới bờ ao, cùng bề rộng/phong cách suốt tuyến,
+  // không đoạn cỏ nào cắt ngang (nét vẽ đè lên dải cỏ hẹp giữa hai hàng rào)
   g.strokeStyle = '#b89a68'; g.lineWidth = PARK_PATH_HALF * 2 + 10; g.lineJoin = 'round'; g.lineCap = 'round';
-  g.beginPath(); PARK_PATH.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke();
+  g.beginPath(); ROUTE_PATH.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke();
   g.strokeStyle = '#d3ba8a'; g.lineWidth = PARK_PATH_HALF * 2;
-  g.beginPath(); PARK_PATH.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke();
+  g.beginPath(); ROUTE_PATH.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke();
   for (let i = 0; i < 260; i++){
-    const p = PARK_PATH[Math.floor(rnd() * PARK_PATH.length)];
+    const p = ROUTE_PATH[Math.floor(rnd() * ROUTE_PATH.length)];
     const x = p.x + (rnd() - .5) * 90, y = p.y + (rnd() - .5) * 90;
-    if (parkPathDist(x, y) > PARK_PATH_HALF) continue;
+    if (routePathDist(x, y) > PARK_PATH_HALF) continue;
     R(Math.floor(x / 2) * 2, Math.floor(y / 2) * 2, 2, 2, rnd() < 0.5 ? 'rgba(120,94,54,.35)' : 'rgba(240,222,180,.4)');
   }
   // Bãi đáp bờ đông + lối mòn đất từ chân cầu lên ghế đá nhìn ra ao
@@ -2387,10 +2945,43 @@ function buildStaticCache(){
   pondPath(0.82); g.fillStyle = '#6cbbe2'; g.fill();
   pondPath(0.5); g.fillStyle = 'rgba(140,205,240,.55)'; g.fill();
   // Hàng rào gỗ khép kín quanh khu, chừa đúng cổng tây thẳng hàng lối đi
-  const fenceH = y => { for (let x = PARK.x0 + 6; x < PARK.x1 - 6; x += 26) R(x, y, 5, 16, '#8a5a2e'); R(PARK.x0, y + 3, PARK.w, 4, '#a5713f'); R(PARK.x0, y + 10, PARK.w, 4, '#7a4a26'); };
-  fenceH(6); fenceH(978);
+  const fenceH = (y, gap) => {
+    for (let x = PARK.x0 + 6; x < PARK.x1 - 6; x += 26){ if (gap && x + 5 > gap[0] && x < gap[1]) continue; R(x, y, 5, 16, '#8a5a2e'); }
+    if (gap){
+      R(PARK.x0, y + 3, gap[0] - PARK.x0, 4, '#a5713f'); R(gap[1], y + 3, PARK.x1 - gap[1], 4, '#a5713f');
+      R(PARK.x0, y + 10, gap[0] - PARK.x0, 4, '#7a4a26'); R(gap[1], y + 10, PARK.x1 - gap[1], 4, '#7a4a26');
+    } else { R(PARK.x0, y + 3, PARK.w, 4, '#a5713f'); R(PARK.x0, y + 10, PARK.w, 4, '#7a4a26'); }
+  };
+  fenceH(6, [1714, 1786]); fenceH(978); // rào bắc hở cổng x 1714..1786, khớp va chạm PARK_RECTS
+  // Hai cọc cổng bắc rõ ràng ở hai mép khoảng hở
+  R(1708, 2, 16, 14, '#6e4525'); R(1708, 2, 16, 5, '#a5713f');
+  R(1780, 2, 16, 14, '#6e4525'); R(1780, 2, 16, 5, '#a5713f');
   const fenceV = (x, y0, y1) => { for (let y = y0 + 6; y < y1 - 6; y += 26) R(x, y, 16, 5, '#8a5a2e'); R(x + 3, y0, 4, y1 - y0, '#a5713f'); R(x + 10, y0, 4, y1 - y0, '#7a4a26'); };
-  fenceV(2034, 0, 1000); fenceV(1396, 0, 692); fenceV(1396, 752, 1000);
+  fenceV(2034, 0, 339); fenceV(2034, 411, 714); fenceV(2034, 786, 1000); // rào đông hở hai cổng ra vùng sinh, khớp va chạm
+  fenceV(1396, 0, 723); fenceV(1396, 791, 1000);
+  // Hai cọc cổng to, rõ ràng ở hai mép khoảng hở (ngoài bề rộng lối đi, không che đường)
+  R(1393, 709, 18, 14, '#6e4525'); R(1393, 709, 18, 5, '#a5713f'); R(1393, 720, 18, 3, '#54351d');
+  R(1393, 791, 18, 14, '#6e4525'); R(1393, 791, 18, 5, '#a5713f'); R(1393, 802, 18, 3, '#54351d');
+  // Bốn cọc cổng ở hai khoảng hở rào đông (cổng thẳng trục cầu y 339..411 và cổng y 714..786)
+  R(2030, 331, 18, 14, '#6e4525'); R(2030, 331, 18, 5, '#a5713f'); R(2030, 342, 18, 3, '#54351d');
+  R(2030, 405, 18, 14, '#6e4525'); R(2030, 405, 18, 5, '#a5713f'); R(2030, 416, 18, 3, '#54351d');
+  R(2030, 708, 18, 14, '#6e4525'); R(2030, 708, 18, 5, '#a5713f'); R(2030, 719, 18, 3, '#54351d');
+  R(2030, 780, 18, 14, '#6e4525'); R(2030, 780, 18, 5, '#a5713f'); R(2030, 791, 18, 3, '#54351d');
+  /* LỐI ĐẤT NỐI CÁC CỔNG RA VÙNG SINH (phần nằm trong khu trung tâm; phần ngoài do
+     cache của ô vùng tự vẽ tiếp, cùng tông đất và bề rộng nên liền mạch tại biên):
+     cổng tây từ mép bản đồ tới vỉa hè, cổng nam từ thảm cỏ xuống mép dưới, cổng bắc
+     từ rào công viên vào trong công viên, hai lối ở cổng đông nối cầu và bãi cỏ. */
+  const dirtPath = (pts, w) => {
+    g.strokeStyle = '#b89a68'; g.lineWidth = w + 10; g.lineJoin = 'round'; g.lineCap = 'round';
+    g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke();
+    g.strokeStyle = '#d3ba8a'; g.lineWidth = w;
+    g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke();
+  };
+  dirtPath([{x:0,y:750},{x:280,y:750},{x:560,y:750}], 40);
+  dirtPath([{x:250,y:1000},{x:250,y:936}], 40);
+  dirtPath([{x:1750,y:0},{x:1750,y:170}], 40);
+  dirtPath([{x:1984,y:392},{x:2018,y:382},{x:2050,y:375}], 30);
+  dirtPath([{x:2050,y:750},{x:1996,y:750}], 30);
 }
 /* ----- Vẽ CẦU GỖ (đè trên mặt nước tĩnh, dưới chân nhân vật) ----- */
 function drawBridgeDeck(){
@@ -2459,7 +3050,16 @@ function drawWorld(t){
   ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(SX, 0, 0, SY, -camPX * SX, -camPY * SY);
   ctx.imageSmoothingEnabled = false;
+  /* Chơi tự do: lấp nền cỏ cho vùng ngoài khu trung tâm mà camera nhìn tới (ô vùng
+     chưa kịp sinh hoặc ở xa hơn bán kính giữ vẫn là thảm cỏ liền, không lộ nền trời) */
+  if (freeMode){ ctx.fillStyle = '#7aa75c'; ctx.fillRect(camPX - 80, camPY - 80, VW + 160, VH + 160); }
   ctx.drawImage(staticCv, 0, 0, WORLD.w, WORLD.h);
+  /* Cache tĩnh của các ô vùng sinh: chỉ dán các ô giao với tầm camera */
+  if (freeMode) for (const ch of chunkMap.values()){
+    if (!ch.cv) continue;
+    if (ch.x0 > camPX + VW + 40 || ch.x0 + CHUNK < camPX - 40 || ch.y0 > camPY + VH + 40 || ch.y0 + CHUNK < camPY - 40) continue;
+    ctx.drawImage(ch.cv, ch.x0, ch.y0, CHUNK, CHUNK);
+  }
   /* Bóng đổ dài của nhà, trường và quầy theo đúng hướng nắng chung: dải quét từ cạnh đáy
      và cạnh bên của khối nhà, mềm hai lớp, cho sân khấu có chiều sâu thật */
   (function(){
@@ -2743,7 +3343,12 @@ function drawWorld(t){
 
   /* SÂN TRƯỜNG */ // nền sân đã có ở lớp tĩnh
   ctx.fillStyle = '#8a6f5c';
-  WALLS.slice(10, 14).forEach(w => { ctx.fillRect(w.x, w.y, w.w, w.h); });
+  WALLS.slice(10, 16).forEach(w => { ctx.fillRect(w.x, w.y, w.w, w.h); });
+  // Hai cọc cổng đông rõ ràng ở hai mép khoảng hở y 723..791 (khớp cọc cổng phía
+  // công viên, nằm ngoài bề rộng lối đi nên không thanh/cọc nào chắn ngang đường)
+  ctx.fillStyle = '#6e4525'; ctx.fillRect(1363, 709, 18, 14); ctx.fillRect(1363, 791, 18, 14);
+  ctx.fillStyle = '#a5713f'; ctx.fillRect(1363, 709, 18, 5); ctx.fillRect(1363, 791, 18, 5);
+  ctx.fillStyle = '#54351d'; ctx.fillRect(1363, 720, 18, 3); ctx.fillRect(1363, 802, 18, 3);
   // ghế đá pixel: phiến đá sáng, cạnh tối, hai chân + vết nứt
   shadow(1155, 778, 66, 7);
   pxr(1090, 742, 130, 30, '#c2c6cc'); pxr(1090, 742, 130, 4, '#dde1e6'); pxr(1090, 764, 130, 8, '#9aa0a8');
@@ -2907,6 +3512,16 @@ function drawWorld(t){
   pxr(PARK_SIGN.x - 3, PARK_SIGN.y, 6, 28, '#7a4a26');
   ctx.fillStyle = '#5d8a44'; rr(PARK_SIGN.x - 36, PARK_SIGN.y - 26, 72, 26, 7); ctx.fill(); ctx.strokeStyle = '#4a2e1f'; ctx.lineWidth = 2.6; ctx.stroke();
   ctx.fillStyle = '#ffffff'; ctx.font = '800 13px Baloo 2'; ctx.textAlign = 'center'; ctx.fillText('🌳 Công viên', PARK_SIGN.x, PARK_SIGN.y - 8);
+  // Biển chỉ dẫn ở ba cổng ra vùng sinh còn lại (tây, bắc, nam): cùng kiểu biển Công viên
+  const drawGateSign = (sx, sy, label) => {
+    shadow(sx, sy + 28, 18, 5);
+    pxr(sx - 3, sy, 6, 28, '#7a4a26');
+    ctx.fillStyle = '#5d8a44'; rr(sx - 42, sy - 26, 84, 26, 7); ctx.fill(); ctx.strokeStyle = '#4a2e1f'; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.font = '800 12.5px Baloo 2'; ctx.textAlign = 'center'; ctx.fillText(label, sx, sy - 8);
+  };
+  drawGateSign(24, 690, '🌲 Khám phá');
+  drawGateSign(1796, 40, '🧭 Vùng mới');
+  drawGateSign(290, 944, '🌻 Vùng mới');
   // Bèo trôi chậm trên ao + điểm lấp lánh luân phiên
   [[-52, -18], [18, 26], [64, -34], [-8, -52], [38, 44]].forEach((lp, li) => {
     const lx = POND.cx + lp[0] + Math.sin(t / 2400 + li * 2.1) * 5, ly = POND.cy + lp[1] + Math.cos(t / 2900 + li) * 3;
@@ -3057,6 +3672,37 @@ function drawWorld(t){
       ctx.beginPath(); ctx.ellipse(0, 0, 9, 5.6, 0.5, 0, 6.3); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = '#c07f10'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-6, 3.4); ctx.lineTo(6, -3.4); ctx.stroke();
       ctx.restore();
+    }
+  }
+  /* CHƠI TỰ DO: lá vàng và chậu hoa trong các ô vùng sinh đang tải, vẽ đúng kiểu
+     lá/chậu ở khu trung tâm để bé nhận ra ngay là cùng một hoạt động */
+  if (freeMode){
+    for (const ch of chunkMap.values()){
+      if (ch.x0 > camPX + VW + 60 || ch.x0 + CHUNK < camPX - 60 || ch.y0 > camPY + VH + 60 || ch.y0 + CHUNK < camPY - 60) continue;
+      for (const pt of ch.pots){
+        shadow(pt.x, pt.y + 14, 17, 5);
+        ctx.fillStyle = '#b85c33'; ctx.beginPath(); ctx.moveTo(pt.x - 13, pt.y - 4); ctx.lineTo(pt.x + 13, pt.y - 4); ctx.lineTo(pt.x + 9, pt.y + 13); ctx.lineTo(pt.x - 9, pt.y + 13); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#4a2e1f'; ctx.lineWidth = 2.4; ctx.stroke();
+        ctx.fillStyle = '#d97a52'; rr(pt.x - 15, pt.y - 9, 30, 8, 3); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#2f7d32'; ctx.lineWidth = 2.2;
+        [-7, 0, 7].forEach(off => { ctx.beginPath(); ctx.moveTo(pt.x + off, pt.y - 6); ctx.quadraticCurveTo(pt.x + off * 1.3, pt.y - 14, pt.x + off * 1.5, pt.y - 18); ctx.stroke(); });
+        ctx.fillStyle = ['#ff7d9c', '#ffd23e', '#ff9ecb'][Math.abs(pt.x) % 3];
+        [-10, 0, 10].forEach(off => { ctx.beginPath(); ctx.arc(pt.x + off, pt.y - 19 + Math.abs(off) * 0.2, 4, 0, 6.3); ctx.fill(); ctx.strokeStyle = '#4a2e1f'; ctx.lineWidth = 1.4; ctx.stroke(); });
+        if (pt.watered){
+          ctx.fillStyle = '#59b7e8';
+          [[-12, -26], [2, -30], [13, -25]].forEach(dp => { ctx.beginPath(); ctx.ellipse(pt.x + dp[0], pt.y + dp[1] + Math.sin(t / 300 + dp[0]) * 1.5, 2, 3.2, 0, 0, 6.3); ctx.fill(); });
+        }
+      }
+      for (const lf of ch.leaves){
+        if (lf.got) continue;
+        const pu = 1 + Math.sin(t / 320 + lf.ph) * 0.12;
+        ctx.save(); ctx.translate(lf.x, lf.y + Math.sin(t / 480 + lf.ph) * 2); ctx.rotate(Math.sin(lf.ph) * 1.2); ctx.scale(pu, pu);
+        ctx.fillStyle = 'rgba(255,214,80,.35)'; ctx.beginPath(); ctx.arc(0, 0, 15, 0, 6.3); ctx.fill();
+        ctx.fillStyle = '#f5b921'; ctx.strokeStyle = '#8a5f08'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.ellipse(0, 0, 9, 5.6, 0.5, 0, 6.3); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#c07f10'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-6, 3.4); ctx.lineTo(6, -3.4); ctx.stroke();
+        ctx.restore();
+      }
     }
   }
   /* NHÂN VẬT PHỤ (sắp xếp theo y để che đúng) */
