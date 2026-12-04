@@ -1197,10 +1197,10 @@ function askCandy(){
   while (set.size < 3){ const v = n + Math.floor(Math.random() * 5) - 2; if (v >= 1 && v !== n) set.add(v); }
   const arr = [...set].sort(() => Math.random() - .5);
   let tray = ''; for (let i = 0; i < n; i++) tray += '🍬';
-  say([{ who: 'Cô bán hàng', face: 'shop', text: 'Lượt ' + (candyRound + 1) + '/3: Trên khay có mấy viên kẹo nè? Đếm chậm từng viên nhé!\n' + tray,
+  say([{ who: 'Cô bán hàng', face: 'shop', text: 'Lượt ' + (candyRound + 1) + '/3: Trên khay có mấy viên kẹo nè?\n' + tray,
     choices: arr.map(v => ({ label: v + ' viên', good: v === n, fn: () => {
       if (v === n){ sfx('good'); candyRound++; toast('Đúng rồi! 🎉'); setTimeout(askCandy, 450); }
-      else { sfx('try'); candyTray = n; say([{ who: 'Cô bán hàng', face: 'shop', text: 'Chưa đúng đâu con. Mình đếm lại chậm chậm từng viên một nhé!' }], askCandy); }
+      else { sfx('try'); candyTray = n; say([{ who: 'Cô bán hàng', face: 'shop', text: 'Chưa đúng rồi, con thử lại nhé!' }], askCandy); }
     }})),
   }]);
 }
@@ -1220,7 +1220,7 @@ function askLetter(){
   say([{ who: 'Cô giáo', face: 'teacher', text: 'Lượt ' + (letRound + 1) + '/3: Chữ mẫu là " ' + target + ' ".\nBấm vào đúng chữ ' + target + ' trong các nút nhé!',
     choices: arr.map(L => ({ label: L, good: L === target, fn: () => {
       if (L === target){ sfx('good'); letRound++; toast('Đúng rồi! 🎉'); setTimeout(askLetter, 450); }
-      else { sfx('try'); say([{ who: 'Cô giáo', face: 'teacher', text: 'Chưa đúng rồi con. Nhìn kỹ chữ mẫu " ' + target + ' " rồi thử lại nhé!' }], () => askLetterSame(target)); }
+      else { sfx('try'); say([{ who: 'Cô giáo', face: 'teacher', text: 'Chưa đúng rồi, con thử lại nhé!' }], () => askLetterSame(target)); }
     }})),
   }]);
 }
@@ -1232,7 +1232,7 @@ function askLetterSame(target){
   say([{ who: 'Cô giáo', face: 'teacher', text: 'Lượt ' + (letRound + 1) + '/3: Chữ mẫu là " ' + target + ' ".\nBấm vào đúng chữ ' + target + ' nhé!',
     choices: arr.map(L => ({ label: L, good: L === target, fn: () => {
       if (L === target){ sfx('good'); letRound++; toast('Đúng rồi! 🎉'); setTimeout(askLetter, 450); }
-      else { sfx('try'); say([{ who: 'Cô giáo', face: 'teacher', text: 'Chưa đúng rồi con. Nhìn kỹ chữ mẫu " ' + target + ' " rồi thử lại nhé!' }], () => askLetterSame(target)); }
+      else { sfx('try'); say([{ who: 'Cô giáo', face: 'teacher', text: 'Chưa đúng rồi, con thử lại nhé!' }], () => askLetterSame(target)); }
     }})),
   }]);
 }
@@ -1496,14 +1496,51 @@ function takePen(){
     { who: 'Jadoo', mood: 'worried', text: '(Nhưng mà... lấy đồ của người khác mà không hỏi trước, có ổn không nhỉ?)' },
   ], () => setStep(3));
 }
-const QUIZ = [
-  { q: 'Jadoo có 3 cái kẹo, Minji cho thêm 2 cái. Jadoo có mấy cái kẹo?', opts: ['4 cái', '5 cái', '6 cái'], ok: 1, hint: 'Gợi ý: đếm tiếp từ 3 thêm 2 ngón tay nữa nhé!' },
-  { q: 'Chữ nào còn thiếu: con m…o', opts: ['è', 'ô', 'ư'], ok: 0, hint: 'Gợi ý: con mèo kêu "meo meo" đó con!' },
-  { q: 'Bạn đang phát biểu, con muốn nói. Con làm gì?', opts: ['Nói chen vào', 'Giơ tay và chờ'], ok: 1, hint: 'Gợi ý: mình giơ tay thật đẹp và chờ cô gọi tên nhé!' },
-];
-function startQuiz(){ askQuiz(0); }
+/* NGÂN HÀNG CÂU HỎI LỚP HỌC: 15 câu chia 3 nhóm (Toán, Tiếng Việt, Tư duy),
+   mỗi nhóm 5 câu ở mức cuối lớp 1 tới lớp 2. Mỗi lần vào phần lớp học (và mỗi lần
+   chơi lại truyện) rút ngẫu nhiên đúng 1 câu từ mỗi nhóm, thứ tự hỏi giữ theo
+   nhóm Toán -> Tiếng Việt -> Tư duy như trước. Không gợi ý: trả lời sai chỉ hiện
+   câu trung tính và hỏi lại chính câu đó. */
+const QUIZ_BANK = {
+  math: [
+    { q: 'Jadoo có 7 viên kẹo, Minji cho thêm 5 viên. Jadoo cho Seunggi 3 viên. Jadoo còn mấy viên kẹo?', opts: ['8 viên', '9 viên', '10 viên'], ok: 1 },
+    { q: 'Có 14 quả cam, ăn mất 5 quả, mua thêm 4 quả. Còn mấy quả cam?', opts: ['12 quả', '13 quả', '14 quả'], ok: 1 },
+    { q: 'Một hàng có 8 bạn, thêm 7 bạn nữa, rồi 4 bạn về trước. Còn mấy bạn?', opts: ['10 bạn', '11 bạn', '12 bạn'], ok: 1 },
+    { q: 'Số nào còn thiếu: 5 + ... = 13', opts: ['7', '8', '9'], ok: 1 },
+    { q: '18 − 9 bằng mấy?', opts: ['8', '9', '11'], ok: 1 },
+  ],
+  viet: [
+    { q: 'Từ nào viết đúng?', opts: ['con trâu', 'con châu', 'con trau'], ok: 0 },
+    { q: 'Từ nào viết đúng?', opts: ['con sâu', 'con xâu', 'con sau'], ok: 0 },
+    { q: 'Từ nào viết đúng?', opts: ['bàn ghế', 'bàn ghé', 'bàn ghề'], ok: 0 },
+    { q: 'Từ nào viết đúng?', opts: ['hoa sen', 'hoa xen', 'hoa sên'], ok: 0 },
+    { q: 'Từ nào viết đúng?', opts: ['con rùa', 'con dùa', 'con giùa'], ok: 0 },
+  ],
+  think: [
+    { q: 'Tìm số tiếp theo: 3, 6, 9, 12, ...', opts: ['13', '15', '18'], ok: 1 },
+    { q: 'Tìm số tiếp theo: 20, 18, 16, ...', opts: ['12', '14', '15'], ok: 1 },
+    { q: 'Tìm số tiếp theo: 2, 4, 8, ...', opts: ['10', '12', '16'], ok: 2 },
+    { q: 'Số chẵn là số nào?', opts: ['7', '8', '9'], ok: 1 },
+    { q: 'Hôm nay là thứ Ba. Ngày mai là thứ mấy?', opts: ['Thứ Hai', 'Thứ Tư', 'Thứ Sáu'], ok: 1 },
+  ],
+};
+/* Bộ 3 câu của lượt hiện tại: rút 1 câu ngẫu nhiên mỗi nhóm; thứ tự đáp án trong
+   từng câu cũng được xáo trộn một lần lúc rút (vị trí đáp án đúng đi theo), để bé
+   không học vẹt vị trí nút. Hỏi lại sau khi trả lời sai dùng đúng bản đã rút này
+   nên câu hỏi và thứ tự đáp án không đổi giữa chừng. */
+let quizSet = [];
+function drawQuiz(){
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  quizSet = [QUIZ_BANK.math, QUIZ_BANK.viet, QUIZ_BANK.think].map(group => {
+    const src = pick(group);
+    const order = src.opts.map((_, idx) => idx);
+    for (let k = order.length - 1; k > 0; k--){ const j = Math.floor(Math.random() * (k + 1)); const tmp = order[k]; order[k] = order[j]; order[j] = tmp; }
+    return { q: src.q, opts: order.map(idx => src.opts[idx]), ok: order.indexOf(src.ok) };
+  });
+}
+function startQuiz(){ drawQuiz(); askQuiz(0); }
 function askQuiz(i){
-  if (i >= QUIZ.length){
+  if (i >= quizSet.length){
     say([
       { who: 'Cô giáo', face: 'teacher', text: 'Jadoo trả lời đúng hết rồi, chăm phát biểu lắm! Cả lớp vỗ tay cho bạn nào!' },
       { who: 'Jadoo', text: 'Con cảm ơn cô ạ!' },
@@ -1511,11 +1548,11 @@ function askQuiz(i){
     ], () => { addSticker('Chăm phát biểu'); evening = Math.max(evening, 0.15); setStep(5); });
     return;
   }
-  const qz = QUIZ[i];
+  const qz = quizSet[i];
   say([{ who: 'Cô giáo', face: 'teacher', text: 'Câu ' + (i + 1) + ': ' + qz.q,
     choices: qz.opts.map((o, j) => ({ label: o, good: j === qz.ok, fn: () => {
       if (j === qz.ok){ sfx('good'); burstConfetti(player.x, player.y - 40); for (let ci2 = 0; ci2 < 6; ci2++) texts.push({ x: 1000 + ci2 * 45, y: 300, t: 0, life: 1.1, str: '👏' }); toast('Đúng rồi! Cả lớp vỗ tay! 🎉'); setTimeout(() => askQuiz(i + 1), 500); }
-      else { sfx('try'); shakeT = 0.45; player.face = 'think'; say([{ who: 'Cô giáo', face: 'teacher', text: 'Chưa đúng rồi, không sao đâu con. ' + qz.hint }], () => { player.face = 'happy'; askQuiz(i); }); }
+      else { sfx('try'); shakeT = 0.45; player.face = 'think'; say([{ who: 'Cô giáo', face: 'teacher', text: 'Chưa đúng rồi, con thử lại nhé!' }], () => { player.face = 'happy'; askQuiz(i); }); }
     }})),
   }]);
 }
