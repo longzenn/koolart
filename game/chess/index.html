@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="vi" data-theme="pink">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<link rel="icon" href="data:,"/>
+<title>Bé tập chơi cờ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FFF8EC; --card:#FFFFFF; --ink:#2D2A26; --muted:#7A7267; --line:#F0E2C8;
+  --accent:#FF8A3D; --accent2:#FFB020; --green:#22A06B; --red:#EF4444; --blue:#3B82F6;
+  --shadow:0 10px 30px rgba(120,80,0,.12);
+}
+/* Board themes: darker, deeper squares. Light squares a slightly deeper warm tone,
+   dark squares deep and saturated so white pieces stand out. */
+html[data-theme="pink"]{--sq-l:#F6C3D8;--sq-d:#CE4A84}
+html[data-theme="mint"]{--sq-l:#BCE3CB;--sq-d:#3C8A5B}
+html[data-theme="lavender"]{--sq-l:#CDBFEC;--sq-d:#7759BC}
+html[data-theme="cream"]{--sq-l:#F5D894;--sq-d:#C08E27}
+html[data-theme="sky"]{--sq-l:#B2D5F0;--sq-d:#4385C2}
+html[data-theme="wood"]{--sq-l:#D9B478;--sq-d:#7C4F24}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#1C1917; --card:#292524; --ink:#F5F0E8; --muted:#A8A29E; --line:#44403C; --shadow:0 10px 30px rgba(0,0,0,.4);}
+}
+*{box-sizing:border-box}
+html{scrollbar-gutter:stable}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Nunito",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button{min-height:44px}
+.wrap{max-width:none;margin:0;padding:12px;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto auto auto auto auto 1fr;grid-template-areas:"board topbar" "board coach" "board captured" "board status" "board actions" "board legend";column-gap:18px;row-gap:10px}
+.main-col{display:contents}
+.topbar{grid-area:topbar}
+.coach{grid-area:coach}
+.captured{grid-area:captured}
+.wrap .board-wrap{grid-area:board;align-self:center;justify-self:center;width:min(100%,calc(100dvh - 24px))}
+.status{grid-area:status}
+.wrap .actions{grid-area:actions;margin-top:0}
+.legend{grid-area:legend;align-self:start}
+@media (min-width:700px){
+  .wrap .coach{height:164px}
+  .captured{flex-direction:column;align-items:flex-start;gap:2px}
+}
+@media (min-width:700px) and (max-width:980px){
+  .wrap{grid-template-columns:minmax(0,1fr) 268px;column-gap:14px}
+  .wrap .coach{height:204px}
+  .wrap .actions{grid-template-columns:1fr 1fr}
+  .btn-hint{grid-column:1/-1}
+}
+@media (max-width:699px){
+  .wrap{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"board" "topbar" "coach" "captured" "status" "actions" "legend";row-gap:8px}
+  .wrap .board-wrap{width:min(100%,520px)}
+}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}
+h1{font-family:"Baloo 2",cursive;font-size:23px;line-height:1.1;margin:0}
+.btn-settings{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 16px;font-family:"Baloo 2";font-weight:800;font-size:15px;cursor:pointer;box-shadow:var(--shadow);display:flex;align-items:center;gap:6px}
+.btn-settings:active{transform:scale(.96)}
+
+/* coach */
+.coach{display:flex;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:9px 12px;box-shadow:var(--shadow);align-items:flex-start;height:106px;overflow:hidden}
+.avatar{flex:0 0 38px;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,#FFE29A 55%,#FFC94D);display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08),0 4px 10px rgba(0,0,0,.12);border:2px solid #fff}
+.coach>div{min-width:0}
+.coach p{margin:2px 0 0;font-size:14.5px;line-height:1.4;font-weight:700}
+@media (max-width:560px){.coach{height:140px}}
+@media (max-width:380px){.coach{height:158px}.coach p{font-size:13.5px}}
+@media (max-height:560px){.coach{height:96px}}
+.coach small{color:var(--muted);font-weight:800;letter-spacing:.02em}
+/* difficulty */
+.label{font-family:"Baloo 2";font-weight:800;font-size:14px;margin:16px 2px 8px;display:flex;justify-content:space-between;align-items:center}
+.label span{color:var(--muted);font-family:"Nunito";font-size:12.5px;font-weight:700}
+.diff{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.diff button{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:8px 2px 7px;cursor:pointer;font-family:"Baloo 2";font-weight:800;font-size:14.5px;color:var(--ink);line-height:1}
+.diff button small{display:block;font-family:"Nunito";font-size:11px;color:var(--muted);font-weight:700;margin-top:3px}
+.diff button.active{background:linear-gradient(180deg,#FFB020,#FF8A3D);color:#fff;border-color:#E67E22;box-shadow:0 6px 14px rgba(255,138,61,.35)}
+.diff button.active small{color:#FFF3E0}
+/* captured */
+.captured{display:flex;justify-content:space-between;gap:8px;margin:10px 2px 6px;font-size:13px;font-weight:800;color:var(--muted);min-height:22px}
+.captured .pcs{display:inline-flex;flex-wrap:wrap;gap:0 1px;vertical-align:middle}
+.cap-piece{display:inline-block;width:20px;height:20px;line-height:0}
+.cap-piece svg{width:100%;height:100%;display:block}
+/* ===== Flat 2D board: top-down grid, no perspective, no frame box around it ===== */
+.board-wrap{position:relative;width:100%;aspect-ratio:1/1}
+.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));width:100%;height:100%;aspect-ratio:1/1;border-radius:12px;overflow:hidden;border:5px solid var(--sq-d);box-shadow:0 8px 22px rgba(60,30,0,.22)}
+.cell{position:relative;border:none;margin:0;padding:0;min-width:0;min-height:0;width:100%;height:100%;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.cell.l{background:var(--sq-l)}
+.cell.d{background:var(--sq-d)}
+.cell.lastmove::before{content:"";position:absolute;inset:0;background:rgba(255,176,32,.45)}
+.cell.check::before{content:"";position:absolute;inset:0;background:rgba(239,68,68,.55)}
+.cell.sel::before{content:"";position:absolute;inset:0;background:rgba(59,130,246,.40)}
+.cell.hintSq::before{content:"";position:absolute;inset:0;background:rgba(255,138,61,.45)}
+.cell .dot{position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(34,160,107,.85);z-index:3;pointer-events:none}
+.cell .capring{position:absolute;inset:4%;border-radius:50%;border:4px solid rgba(239,68,68,.9);z-index:3;pointer-events:none}
+.cell .dangerring{position:absolute;inset:5%;border-radius:50%;border:4px solid rgba(239,68,68,.85);z-index:2;pointer-events:none;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.cell .dangerring{animation:none}}
+.arrow-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+/* pieces: flat SVG drawings in the classic chess-diagram style of the reference image:
+   solid fill, bold dark outline on the white pieces, no gradient, no shading, no drop shadow, no circular frame. */
+.piece{position:relative;width:92%;height:92%;display:flex;align-items:center;justify-content:center;line-height:0;pointer-events:none;z-index:1}
+.piece svg{position:relative;display:block;overflow:visible;width:100%;height:100%}
+/* theme picker */
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.themes button{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:7px 4px 6px;cursor:pointer;font-family:"Baloo 2";font-weight:800;font-size:13.5px;color:var(--ink);line-height:1.1;display:flex;flex-direction:column;align-items:center;gap:5px}
+.themes .sw{width:34px;height:34px;border-radius:9px;border:2px solid rgba(0,0,0,.12);background:conic-gradient(var(--d) 0 25%,var(--l) 0 50%,var(--d) 0 75%,var(--l) 0)}
+.themes button.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(255,138,61,.35),0 6px 14px rgba(0,0,0,.10)}
+
+/* actions */
+.actions{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin-top:10px}
+.btn{border:none;border-radius:16px;padding:12px 8px;font-family:"Baloo 2";font-weight:800;font-size:15.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn-hint{background:linear-gradient(180deg,#FFD23F,#FFB020);color:#5C3D00;box-shadow:0 6px 14px rgba(255,176,32,.35)}
+.btn-ghost{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.status{text-align:center;font-weight:800;font-size:14px;margin:8px 0 0;min-height:20px}
+.status .turn{display:inline-block;padding:4px 12px;border-radius:999px;background:var(--card);border:2px solid var(--line)}
+.legend{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--muted);font-weight:700}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+/* settings modal */
+.settings-modal{text-align:left;max-width:540px;max-height:92dvh;overflow-y:auto}
+.settings-modal h2{font-family:"Baloo 2";font-size:21px;margin:0}
+.btn-done{width:100%;margin-top:16px;background:linear-gradient(180deg,#FFB020,#FF8A3D);color:#fff}
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(30,20,0,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+.overlay.show{display:flex}
+.modal{background:var(--card);border-radius:24px;padding:26px 22px;max-width:360px;width:100%;text-align:center;box-shadow:var(--shadow)}
+.modal .big{font-size:52px}
+.modal h2{font-family:"Baloo 2";margin:6px 0 6px;font-size:24px}
+.modal p{color:var(--muted);font-weight:700;line-height:1.5;margin:0 0 16px;font-size:15px}
+.modal .btn{width:100%;background:linear-gradient(180deg,#FFB020,#FF8A3D);color:#fff}
+.thinking{opacity:.6}
+#errOverlay{position:fixed;left:10px;right:10px;bottom:10px;z-index:99;background:#7F1D1D;color:#fff;padding:10px 14px;border-radius:12px;font-size:13px;font-weight:700;display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <h1>♞ Bé tập chơi cờ</h1>
+    <button class="btn-settings" id="btnSettings" aria-haspopup="dialog">⚙️ Cài đặt</button>
+  </div>
+
+  <div class="coach">
+    <div class="avatar">🦉</div>
+    <div><small>CÔ CÚ MÈO NÓI</small><p id="coachText">Chào con! Chạm vào một quân Trắng để xem các ô đi được, rồi chạm vào ô đích là đi. Cần giúp thì bấm nút Gợi ý nhé!</p></div>
+  </div>
+
+  <div class="main-col">
+  <div class="captured"><div>Máy bị ăn: <span class="pcs" id="capByWhite"></span></div><div>Bé bị ăn: <span class="pcs" id="capByBlack"></span></div></div>
+
+  <div class="board-wrap">
+    <div class="board" id="board" role="grid" aria-label="Bàn cờ vua"></div>
+    <svg class="arrow-layer" id="arrowLayer" viewBox="0 0 800 800" preserveAspectRatio="none" aria-hidden="true">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#FF8A3D"/></marker></defs>
+      <line id="hintLine" x1="0" y1="0" x2="0" y2="0" stroke="#FF8A3D" stroke-width="17" stroke-linecap="round" marker-end="url(#ah)" opacity="0" />
+    </svg>
+  </div>
+
+  <p class="status"><span class="turn" id="statusText">🟢 Lượt của bé (Trắng)</span></p>
+
+  <div class="actions">
+    <button class="btn btn-hint" id="btnHint">💡 Gợi ý nước đi</button>
+    <button class="btn btn-ghost" id="btnUndo">↩️ Đi lại</button>
+    <button class="btn btn-ghost" id="btnNew">🔄 Ván mới</button>
+  </div>
+
+  <div class="legend">
+    <span><i style="background:#22A06B"></i>Ô đi được</span>
+    <span><i style="background:#EF4444"></i>Quân đang nguy hiểm</span>
+    <span><i style="background:#FF8A3D"></i>Mũi tên gợi ý</span>
+  </div>
+
+</div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="big" id="modalEmoji">🎉</div>
+    <h2 id="modalTitle">Con thắng rồi!</h2>
+    <p id="modalText"></p>
+    <button class="btn" id="btnAgain">▶️ Chơi ván mới</button>
+  </div>
+</div>
+
+<div class="overlay" id="settingsOverlay">
+  <div class="modal settings-modal" role="dialog" aria-modal="true" aria-label="Cài đặt">
+    <h2>⚙️ Cài đặt</h2>
+  <div class="label">Mức độ khó <span>Mầm non là dễ nhất, dành cho bé mới tập nghĩ nước đi</span></div>
+  <div class="diff" id="diffBar">
+    <button data-diff="0" class="active">🌱 Mầm non<small>Dễ nhất</small></button>
+    <button data-diff="1">📗 Cấp 1<small>Hơi nghĩ</small></button>
+    <button data-diff="2">📘 Cấp 2<small>Khá hơn</small></button>
+    <button data-diff="3">📕 Cấp 3<small>Khó nhất</small></button>
+  </div>
+
+  <div class="label">Màu bàn cờ <span>Đổi màu là các ô sáng và ô tối của bàn cờ đổi màu theo tông của theme; quân cờ giữ nguyên màu</span></div>
+  <div class="themes" id="themeBar">
+    <button data-theme="pink" class="active"><span class="sw" style="--l:#F6C3D8;--d:#CE4A84"></span>🌸 Hồng</button>
+    <button data-theme="mint"><span class="sw" style="--l:#BCE3CB;--d:#3C8A5B"></span>🌿 Bạc hà</button>
+    <button data-theme="lavender"><span class="sw" style="--l:#CDBFEC;--d:#7759BC"></span>💜 Oải hương</button>
+    <button data-theme="cream"><span class="sw" style="--l:#F5D894;--d:#C08E27"></span>🍮 Kem vàng</button>
+    <button data-theme="sky"><span class="sw" style="--l:#B2D5F0;--d:#4385C2"></span>☁️ Xanh trời</button>
+    <button data-theme="wood"><span class="sw" style="--l:#D9B478;--d:#7C4F24"></span>🪵 Gỗ cổ điển</button>
+  </div>
+
+    <button class="btn btn-done" id="btnSettingsDone">✔ Xong, chơi tiếp</button>
+  </div>
+</div>
+
+<div id="errOverlay"></div>
+
+<script>
+// ===== Chess engine (compact, full rules: castling, en passant, promotion=queen) =====
+var NAME={k:'Vua',q:'Hậu',r:'Xe',b:'Tượng',n:'Mã',p:'Tốt'};
+// ===== Original Cburnett piece artwork =====
+// The inner SVG content below is embedded verbatim from the 12 original
+// Wikimedia Commons Cburnett SVG files. The path data, fills, strokes,
+// styles and 45x45 coordinate system are unchanged.
+var CBURNETT_INNER={
+  wk:`
+  <g fill="none" fill-rule="evenodd" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5">
+    <path stroke-linejoin="miter" d="M22.5 11.63V6M20 8h5"/>
+    <path fill="#fff" stroke-linecap="butt" stroke-linejoin="miter" d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/>
+    <path fill="#fff" d="M12.5 37c5.5 3.5 14.5 3.5 20 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-2.5-7.5-12-10.5-16-4-3 6 6 10.5 6 10.5v7"/>
+    <path d="M12.5 30c5.5-3 14.5-3 20 0m-20 3.5c5.5-3 14.5-3 20 0m-20 3.5c5.5-3 14.5-3 20 0"/>
+  </g>
+`,
+  bk:`
+  <g style="fill:none; fill-opacity:1; fill-rule:evenodd; stroke:#000000; stroke-width:1.5; stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4; stroke-dasharray:none; stroke-opacity:1;">
+    <path d="M 22.5,11.63 L 22.5,6" style="fill:none; stroke:#000000; stroke-linejoin:miter;" id="path6570"/>
+    <path d="M 22.5,25 C 22.5,25 27,17.5 25.5,14.5 C 25.5,14.5 24.5,12 22.5,12 C 20.5,12 19.5,14.5 19.5,14.5 C 18,17.5 22.5,25 22.5,25" style="fill:#000000;fill-opacity:1; stroke-linecap:butt; stroke-linejoin:miter;"/>
+    <path d="M 12.5,37 C 18,40.5 27,40.5 32.5,37 L 32.5,30 C 32.5,30 41.5,25.5 38.5,19.5 C 34.5,13 25,16 22.5,23.5 L 22.5,27 L 22.5,23.5 C 20,16 10.5,13 6.5,19.5 C 3.5,25.5 12.5,30 12.5,30 L 12.5,37" style="fill:#000000; stroke:#000000;"/>
+    <path d="M 20,8 L 25,8" style="fill:none; stroke:#000000; stroke-linejoin:miter;"/>
+    <path d="M 32,29.5 C 32,29.5 40.5,25.5 38.03,19.85 C 34.15,14 25,18 22.5,24.5 L 22.5,26.6 L 22.5,24.5 C 20,18 10.85,14 6.97,19.85 C 4.5,25.5 13,29.5 13,29.5" style="fill:none; stroke:#ffffff;"/>
+    <path d="M 12.5,30 C 18,27 27,27 32.5,30 M 12.5,33.5 C 18,30.5 27,30.5 32.5,33.5 M 12.5,37 C 18,34 27,34 32.5,37" style="fill:none; stroke:#ffffff;"/>
+  </g>
+`,
+  wq:`
+  <g style="fill:#ffffff;stroke:#000000;stroke-width:1.5;stroke-linejoin:round">
+    <path d="M 9,26 C 17.5,24.5 30,24.5 36,26 L 38.5,13.5 L 31,25 L 30.7,10.9 L 25.5,24.5 L 22.5,10 L 19.5,24.5 L 14.3,10.9 L 14,25 L 6.5,13.5 L 9,26 z"/>
+    <path d="M 9,26 C 9,28 10.5,28 11.5,30 C 12.5,31.5 12.5,31 12,33.5 C 10.5,34.5 11,36 11,36 C 9.5,37.5 11,38.5 11,38.5 C 17.5,39.5 27.5,39.5 34,38.5 C 34,38.5 35.5,37.5 34,36 C 34,36 34.5,34.5 33,33.5 C 32.5,31 32.5,31.5 33.5,30 C 34.5,28 36,28 36,26 C 27.5,24.5 17.5,24.5 9,26 z"/>
+    <path d="M 11.5,30 C 15,29 30,29 33.5,30" style="fill:none"/>
+    <path d="M 12,33.5 C 18,32.5 27,32.5 33,33.5" style="fill:none"/>
+    <circle cx="6" cy="12" r="2" />
+    <circle cx="14" cy="9" r="2" />
+    <circle cx="22.5" cy="8" r="2" />
+    <circle cx="31" cy="9" r="2" />
+    <circle cx="39" cy="12" r="2" />
+  </g>
+`,
+  bq:`
+  <g style="fill:#000000;stroke:#000000;stroke-width:1.5; stroke-linecap:round;stroke-linejoin:round">
+
+    <path d="M 9,26 C 17.5,24.5 30,24.5 36,26 L 38.5,13.5 L 31,25 L 30.7,10.9 L 25.5,24.5 L 22.5,10 L 19.5,24.5 L 14.3,10.9 L 14,25 L 6.5,13.5 L 9,26 z"
+    style="stroke-linecap:butt;fill:#000000" />
+    <path d="m 9,26 c 0,2 1.5,2 2.5,4 1,1.5 1,1 0.5,3.5 -1.5,1 -1,2.5 -1,2.5 -1.5,1.5 0,2.5 0,2.5 6.5,1 16.5,1 23,0 0,0 1.5,-1 0,-2.5 0,0 0.5,-1.5 -1,-2.5 -0.5,-2.5 -0.5,-2 0.5,-3.5 1,-2 2.5,-2 2.5,-4 -8.5,-1.5 -18.5,-1.5 -27,0 z" />
+    <path d="M 11.5,30 C 15,29 30,29 33.5,30" />
+    <path d="m 12,33.5 c 6,-1 15,-1 21,0" />
+    <circle cx="6" cy="12" r="2" />
+    <circle cx="14" cy="9" r="2" />
+    <circle cx="22.5" cy="8" r="2" />
+    <circle cx="31" cy="9" r="2" />
+    <circle cx="39" cy="12" r="2" />
+    <path d="M 11,38.5 A 35,35 1 0 0 34,38.5"
+    style="fill:none; stroke:#000000;stroke-linecap:butt;" />
+    <g style="fill:none; stroke:#ffffff;">
+      <path d="M 11,29 A 35,35 1 0 1 34,29" />
+      <path d="M 12.5,31.5 L 32.5,31.5" />
+      <path d="M 11.5,34.5 A 35,35 1 0 0 33.5,34.5" />
+      <path d="M 10.5,37.5 A 35,35 1 0 0 34.5,37.5" />
+    </g>
+  </g>
+`,
+  wr:`
+  <g style="opacity:1; fill:#ffffff; fill-opacity:1; fill-rule:evenodd; stroke:#000000; stroke-width:1.5; stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4; stroke-dasharray:none; stroke-opacity:1;" transform="translate(0,0.3)">
+    <path
+      d="M 9,39 L 36,39 L 36,36 L 9,36 L 9,39 z "
+      style="stroke-linecap:butt;" />
+    <path
+      d="M 12,36 L 12,32 L 33,32 L 33,36 L 12,36 z "
+      style="stroke-linecap:butt;" />
+    <path
+      d="M 11,14 L 11,9 L 15,9 L 15,11 L 20,11 L 20,9 L 25,9 L 25,11 L 30,11 L 30,9 L 34,9 L 34,14"
+      style="stroke-linecap:butt;" />
+    <path
+      d="M 34,14 L 31,17 L 14,17 L 11,14" />
+    <path
+      d="M 31,17 L 31,29.5 L 14,29.5 L 14,17"
+      style="stroke-linecap:butt; stroke-linejoin:miter;" />
+    <path
+      d="M 31,29.5 L 32.5,32 L 12.5,32 L 14,29.5" />
+    <path
+      d="M 11,14 L 34,14"
+      style="fill:none; stroke:#000000; stroke-linejoin:miter;" />
+  </g>
+`,
+  br:`
+  <g style="opacity:1; fill:#000000; fill-opacity:1; fill-rule:evenodd; stroke:#000000; stroke-width:1.5; stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4; stroke-dasharray:none; stroke-opacity:1;" transform="translate(0,0.3)">
+    <path
+      d="M 9,39 L 36,39 L 36,36 L 9,36 L 9,39 z "
+      style="stroke-linecap:butt;" />
+    <path
+      d="M 12.5,32 L 14,29.5 L 31,29.5 L 32.5,32 L 12.5,32 z "
+      style="stroke-linecap:butt;" />
+    <path
+      d="M 12,36 L 12,32 L 33,32 L 33,36 L 12,36 z "
+      style="stroke-linecap:butt;" />
+    <path
+      d="M 14,29.5 L 14,16.5 L 31,16.5 L 31,29.5 L 14,29.5 z "
+      style="stroke-linecap:butt;stroke-linejoin:miter;" />
+    <path
+      d="M 14,16.5 L 11,14 L 34,14 L 31,16.5 L 14,16.5 z "
+      style="stroke-linecap:butt;" />
+    <path
+      d="M 11,14 L 11,9 L 15,9 L 15,11 L 20,11 L 20,9 L 25,9 L 25,11 L 30,11 L 30,9 L 34,9 L 34,14 L 11,14 z "
+      style="stroke-linecap:butt;" />
+    <path
+      d="M 12,35.5 L 33,35.5 L 33,35.5"
+      style="fill:none; stroke:#ffffff; stroke-width:1; stroke-linejoin:miter;" />
+    <path
+      d="M 13,31.5 L 32,31.5"
+      style="fill:none; stroke:#ffffff; stroke-width:1; stroke-linejoin:miter;" />
+    <path
+      d="M 14,29.5 L 31,29.5"
+      style="fill:none; stroke:#ffffff; stroke-width:1; stroke-linejoin:miter;" />
+    <path
+      d="M 14,16.5 L 31,16.5"
+      style="fill:none; stroke:#ffffff; stroke-width:1; stroke-linejoin:miter;" />
+    <path
+      d="M 11,14 L 34,14"
+      style="fill:none; stroke:#ffffff; stroke-width:1; stroke-linejoin:miter;" />
+  </g>
+`,
+  wb:`
+  <g style="opacity:1; fill:none; fill-rule:evenodd; fill-opacity:1; stroke:#000000; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; stroke-miterlimit:4; stroke-dasharray:none; stroke-opacity:1;" transform="translate(0,0.6)">
+    <g style="fill:#ffffff; stroke:#000000; stroke-linecap:butt;">
+      <path d="M 9,36 C 12.39,35.03 19.11,36.43 22.5,34 C 25.89,36.43 32.61,35.03 36,36 C 36,36 37.65,36.54 39,38 C 38.32,38.97 37.35,38.99 36,38.5 C 32.61,37.53 25.89,38.96 22.5,37.5 C 19.11,38.96 12.39,37.53 9,38.5 C 7.65,38.99 6.68,38.97 6,38 C 7.35,36.54 9,36 9,36 z"/>
+      <path d="M 15,32 C 17.5,34.5 27.5,34.5 30,32 C 30.5,30.5 30,30 30,30 C 30,27.5 27.5,26 27.5,26 C 33,24.5 33.5,14.5 22.5,10.5 C 11.5,14.5 12,24.5 17.5,26 C 17.5,26 15,27.5 15,30 C 15,30 14.5,30.5 15,32 z"/>
+      <path d="M 25 8 A 2.5 2.5 0 1 1  20,8 A 2.5 2.5 0 1 1  25 8 z"/>
+    </g>
+    <path d="M 17.5,26 L 27.5,26 M 15,30 L 30,30 M 22.5,15.5 L 22.5,20.5 M 20,18 L 25,18" style="fill:none; stroke:#000000; stroke-linejoin:miter;"/>
+  </g>
+`,
+  bb:`
+  <g style="opacity:1; fill:none; fill-rule:evenodd; fill-opacity:1; stroke:#000000; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; stroke-miterlimit:4; stroke-dasharray:none; stroke-opacity:1;" transform="translate(0,0.6)">
+    <g style="fill:#000000; stroke:#000000; stroke-linecap:butt;">
+      <path d="M 9,36 C 12.39,35.03 19.11,36.43 22.5,34 C 25.89,36.43 32.61,35.03 36,36 C 36,36 37.65,36.54 39,38 C 38.32,38.97 37.35,38.99 36,38.5 C 32.61,37.53 25.89,38.96 22.5,37.5 C 19.11,38.96 12.39,37.53 9,38.5 C 7.65,38.99 6.68,38.97 6,38 C 7.35,36.54 9,36 9,36 z"/>
+      <path d="M 15,32 C 17.5,34.5 27.5,34.5 30,32 C 30.5,30.5 30,30 30,30 C 30,27.5 27.5,26 27.5,26 C 33,24.5 33.5,14.5 22.5,10.5 C 11.5,14.5 12,24.5 17.5,26 C 17.5,26 15,27.5 15,30 C 15,30 14.5,30.5 15,32 z"/>
+      <path d="M 25 8 A 2.5 2.5 0 1 1  20,8 A 2.5 2.5 0 1 1  25 8 z"/>
+    </g>
+    <path d="M 17.5,26 L 27.5,26 M 15,30 L 30,30 M 22.5,15.5 L 22.5,20.5 M 20,18 L 25,18" style="fill:none; stroke:#ffffff; stroke-linejoin:miter;"/>
+  </g>
+`,
+  wn:`
+  <g style="opacity:1; fill:none; fill-opacity:1; fill-rule:evenodd; stroke:#000000; stroke-width:1.5; stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4; stroke-dasharray:none; stroke-opacity:1;" transform="translate(0,0.3)">
+    <path
+      d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18"
+      style="fill:#ffffff; stroke:#000000;" />
+    <path
+      d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10"
+      style="fill:#ffffff; stroke:#000000;" />
+    <path
+      d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z"
+      style="fill:#000000; stroke:#000000;" />
+    <path
+      d="M 15 15.5 A 0.5 1.5 0 1 1  14,15.5 A 0.5 1.5 0 1 1  15 15.5 z"
+      transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)"
+      style="fill:#000000; stroke:#000000;" />
+  </g>
+`,
+  bn:`
+  <g style="opacity:1; fill:none; fill-opacity:1; fill-rule:evenodd; stroke:#000000; stroke-width:1.5; stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4; stroke-dasharray:none; stroke-opacity:1;" transform="translate(0,0.3)">
+    <path
+      d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18"
+      style="fill:#000000; stroke:#000000;" />
+    <path
+      d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10"
+      style="fill:#000000; stroke:#000000;" />
+    <path
+      d="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z"
+      style="fill:#ffffff; stroke:#ffffff;" />
+    <path
+      d="M 15 15.5 A 0.5 1.5 0 1 1  14,15.5 A 0.5 1.5 0 1 1  15 15.5 z"
+      transform="matrix(0.866,0.5,-0.5,0.866,9.693,-5.173)"
+      style="fill:#ffffff; stroke:#ffffff;" />
+    <path
+      d="M 24.55,10.4 L 24.1,11.85 L 24.6,12 C 27.75,13 30.25,14.49 32.5,18.75 C 34.75,23.01 35.75,29.06 35.25,39 L 35.2,39.5 L 37.45,39.5 L 37.5,39 C 38,28.94 36.62,22.15 34.25,17.66 C 31.88,13.17 28.46,11.02 25.06,10.5 L 24.55,10.4 z "
+      style="fill:#ffffff; stroke:none;" />
+  </g>
+`,
+  wp:`
+  <path d="m 22.5,9 c -2.21,0 -4,1.79 -4,4 0,0.89 0.29,1.71 0.78,2.38 C 17.33,16.5 16,18.59 16,21 c 0,2.03 0.94,3.84 2.41,5.03 C 15.41,27.09 11,31.58 11,39.5 H 34 C 34,31.58 29.59,27.09 26.59,26.03 28.06,24.84 29,23.03 29,21 29,18.59 27.67,16.5 25.72,15.38 26.21,14.71 26.5,13.89 26.5,13 c 0,-2.21 -1.79,-4 -4,-4 z" style="opacity:1; fill:#ffffff; fill-opacity:1; fill-rule:nonzero; stroke:#000000; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:miter; stroke-miterlimit:4; stroke-dasharray:none; stroke-opacity:1;"/>
+`,
+  bp:`
+  <path d="m 22.5,9 c -2.21,0 -4,1.79 -4,4 0,0.89 0.29,1.71 0.78,2.38 C 17.33,16.5 16,18.59 16,21 c 0,2.03 0.94,3.84 2.41,5.03 C 15.41,27.09 11,31.58 11,39.5 H 34 C 34,31.58 29.59,27.09 26.59,26.03 28.06,24.84 29,23.03 29,21 29,18.59 27.67,16.5 25.72,15.38 26.21,14.71 26.5,13.89 26.5,13 c 0,-2.21 -1.79,-4 -4,-4 z" style="opacity:1; fill:#000000; fill-opacity:1; fill-rule:nonzero; stroke:#000000; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:miter; stroke-miterlimit:4; stroke-dasharray:none; stroke-opacity:1;"/>
+`
+};
+function pieceSVG(t,c){
+  return '<svg viewBox="0 0 45 45" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'+CBURNETT_INNER[c+t]+'</svg>';
+}
+var VAL={p:100,n:320,b:330,r:500,q:900,k:20000};
+var PST={p:[0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0],
+n:[-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50],
+b:[-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20],
+r:[0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0],
+q:[-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20],
+k:[-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20]};
+function idx(r,c){return r*8+c} function rc(i){return [Math.floor(i/8),i%8]} function inB(r,c){return r>=0&&r<8&&c>=0&&c<8}
+function opp(col){return col==='w'?'b':'w'}
+var state;
+function newState(){
+  var b=new Array(64).fill(null);
+  var back=['r','n','b','q','k','b','n','r'];
+  for(var c=0;c<8;c++){ b[idx(0,c)]={t:back[c],c:'b'}; b[idx(1,c)]={t:'p',c:'b'}; b[idx(6,c)]={t:'p',c:'w'}; b[idx(7,c)]={t:back[c],c:'w'}; }
+  return {b:b,turn:'w',castle:{wK:true,wQ:true,bK:true,bQ:true},ep:-1,half:0};
+}
+function cloneState(s){return {b:s.b.map(function(x){return x?{t:x.t,c:x.c}:null}),turn:s.turn,castle:Object.assign({},s.castle),ep:s.ep,half:s.half}}
+function attacked(s,sq,by){
+  var r=Math.floor(sq/8),c=sq%8,i,rr,cc,p;
+  var dir=by==='w'?1:-1;
+  var pr=r+dir;
+  [-1,1].forEach(function(dc){ if(inB(pr,c+dc)){p=s.b[idx(pr,c+dc)]; if(p&&p.c===by&&p.t==='p') attacked._hit=true;} });
+  if(attacked._hit){attacked._hit=false;return true}
+  var jumps=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+  for(i=0;i<8;i++){rr=r+jumps[i][0];cc=c+jumps[i][1]; if(inB(rr,cc)){p=s.b[idx(rr,cc)]; if(p&&p.c===by&&p.t==='n')return true}}
+  for(var dr=-1;dr<=1;dr++)for(var dc2=-1;dc2<=1;dc2++){ if(!dr&&!dc2)continue; rr=r+dr;cc=c+dc2; if(inB(rr,cc)){p=s.b[idx(rr,cc)]; if(p&&p.c===by&&p.t==='k')return true}}
+  var lines=[{d:[[-1,0],[1,0],[0,-1],[0,1]],ts:['r','q']},{d:[[-1,-1],[-1,1],[1,-1],[1,1]],ts:['b','q']}];
+  for(var L=0;L<2;L++)for(var d=0;d<4;d++){ rr=r;cc=c; while(true){ rr+=lines[L].d[d][0]; cc+=lines[L].d[d][1]; if(!inB(rr,cc))break; p=s.b[idx(rr,cc)]; if(p){ if(p.c===by&&lines[L].ts.indexOf(p.t)>=0)return true; break; } } }
+  return false;
+}
+function kingSq(s,col){for(var i=0;i<64;i++){var p=s.b[i]; if(p&&p.t==='k'&&p.c===col)return i} return -1}
+function pseudoMoves(s,col){
+  var moves=[],b=s.b;
+  for(var i=0;i<64;i++){ var p=b[i]; if(!p||p.c!==col)continue; var r=Math.floor(i/8),c=i%8;
+    if(p.t==='p'){ var dir=col==='w'?-1:1, start=col==='w'?6:1, promo=col==='w'?0:7;
+      var one=idx(r+dir,c); if(inB(r+dir,c)&&!b[one]){ moves.push({from:i,to:one,promo:(r+dir)===promo}); if(r===start&&!b[idx(r+2*dir,c)])moves.push({from:i,to:idx(r+2*dir,c),dbl:true}); }
+      [-1,1].forEach(function(dc){ var rr=r+dir,cc=c+dc; if(!inB(rr,cc))return; var t=idx(rr,cc),tp=b[t]; if(tp&&tp.c!==col)moves.push({from:i,to:t,promo:rr===promo,cap:true}); else if(t===s.ep)moves.push({from:i,to:t,ep:true,cap:true}); });
+    } else if(p.t==='n'||p.t==='k'){ var ds=p.t==='n'?[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]:[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+      ds.forEach(function(d){var rr=r+d[0],cc=c+d[1]; if(!inB(rr,cc))return; var t=idx(rr,cc),tp=b[t]; if(!tp)moves.push({from:i,to:t}); else if(tp.c!==col)moves.push({from:i,to:t,cap:true});});
+      if(p.t==='k'){
+        if(col==='w'&&i===60){ if(s.castle.wK&&!b[61]&&!b[62]&&b[63]&&b[63].t==='r'&&!attacked(s,60,'b')&&!attacked(s,61,'b')&&!attacked(s,62,'b'))moves.push({from:60,to:62,castle:'K'});
+          if(s.castle.wQ&&!b[59]&&!b[58]&&!b[57]&&b[56]&&b[56].t==='r'&&!attacked(s,60,'b')&&!attacked(s,59,'b')&&!attacked(s,58,'b'))moves.push({from:60,to:58,castle:'Q'}); }
+        if(col==='b'&&i===4){ if(s.castle.bK&&!b[5]&&!b[6]&&b[7]&&b[7].t==='r'&&!attacked(s,4,'w')&&!attacked(s,5,'w')&&!attacked(s,6,'w'))moves.push({from:4,to:6,castle:'K'});
+          if(s.castle.bQ&&!b[3]&&!b[2]&&!b[1]&&b[0]&&b[0].t==='r'&&!attacked(s,4,'w')&&!attacked(s,3,'w')&&!attacked(s,2,'w'))moves.push({from:4,to:2,castle:'Q'}); }
+      }
+    } else { var dirs=[]; if(p.t==='r'||p.t==='q')dirs=dirs.concat([[-1,0],[1,0],[0,-1],[0,1]]); if(p.t==='b'||p.t==='q')dirs=dirs.concat([[-1,-1],[-1,1],[1,-1],[1,1]]);
+      dirs.forEach(function(d){var rr=r,cc=c; while(true){rr+=d[0];cc+=d[1]; if(!inB(rr,cc))break; var t=idx(rr,cc),tp=b[t]; if(!tp)moves.push({from:i,to:t}); else {if(tp.c!==col)moves.push({from:i,to:t,cap:true}); break;}}});
+    }
+  }
+  return moves;
+}
+function applyMove(s,m){
+  var ns=cloneState(s),p=ns.b[m.from],cap=ns.b[m.to];
+  ns.b[m.from]=null;
+  if(m.ep){ ns.b[idx(Math.floor(m.from/8), m.to%8)]=null; cap={t:'p',c:opp(p.c)}; }
+  ns.b[m.to]= m.promo?{t:'q',c:p.c}:p;
+  if(m.castle==='K'){ var rr=Math.floor(m.from/8); ns.b[idx(rr,5)]=ns.b[idx(rr,7)]; ns.b[idx(rr,7)]=null; }
+  if(m.castle==='Q'){ var rq=Math.floor(m.from/8); ns.b[idx(rq,3)]=ns.b[idx(rq,0)]; ns.b[idx(rq,0)]=null; }
+  if(p.t==='k'){ if(p.c==='w'){ns.castle.wK=ns.castle.wQ=false}else{ns.castle.bK=ns.castle.bQ=false} }
+  if(m.from===63||m.to===63)ns.castle.wK=false; if(m.from===56||m.to===56)ns.castle.wQ=false;
+  if(m.from===7||m.to===7)ns.castle.bK=false; if(m.from===0||m.to===0)ns.castle.bQ=false;
+  ns.ep=m.dbl?(m.from+m.to)/2:-1; ns.turn=opp(s.turn); ns.half=cap||p.t==='p'?0:s.half+1;
+  ns._cap=cap; ns._moved=p; return ns;
+}
+function legalMoves(s,col){ return pseudoMoves(s,col).filter(function(m){ var ns=applyMove(s,m); return !attacked(ns,kingSq(ns,col),opp(col)); }); }
+function evaluate(s){ var sc=0; for(var i=0;i<64;i++){var p=s.b[i]; if(!p)continue; var pi=p.c==='w'?i:(7-Math.floor(i/8))*8+(i%8); var v=VAL[p.t]+(PST[p.t][pi]||0); sc+=p.c==='w'?v:-v;} return sc; }
+function search(s,depth,alpha,beta){
+  var col=s.turn, moves=legalMoves(s,col);
+  if(moves.length===0){ if(attacked(s,kingSq(s,col),opp(col))) return col==='w'?-99999+ (3-depth):99999-(3-depth); return 0; }
+  if(depth===0) return evaluate(s);
+  moves.sort(function(a,b){return (b.cap?10:0)-(a.cap?10:0)});
+  var i,m,v;
+  if(col==='w'){ var best=-1e9; for(i=0;i<moves.length;i++){ v=search(applyMove(s,moves[i]),depth-1,alpha,beta); best=Math.max(best,v); alpha=Math.max(alpha,v); if(beta<=alpha)break; } return best; }
+  var best2=1e9; for(i=0;i<moves.length;i++){ v=search(applyMove(s,moves[i]),depth-1,alpha,beta); best2=Math.min(best2,v); beta=Math.min(beta,v); if(beta<=alpha)break; } return best2;
+}
+function bestMoveFor(s,col,depth){
+  var moves=legalMoves(s,col); if(!moves.length)return null;
+  var best=null,bestV=col==='w'?-1e9:1e9;
+  moves.forEach(function(m){ var v=search(applyMove(s,m),depth-1,-1e9,1e9); if(col==='w'?v>bestV:v<bestV){bestV=v;best=m} });
+  return {move:best,val:bestV};
+}
+// ===== Game UI (flat 2D board) =====
+var DIFFS=[
+ {name:'Mầm non',depth:1,random:0.55,note:'Máy đi rất hiền, hay nhường cho bé ăn quân'},
+ {name:'Cấp 1',depth:1,random:0.28,note:'Máy bắt đầu biết ăn quân hở của bé'},
+ {name:'Cấp 2',depth:2,random:0.10,note:'Máy biết tính trước 2 nước'},
+ {name:'Cấp 3',depth:2,random:0,note:'Máy đi nước hay nhất tìm được, bé phải nghĩ kỹ'}
+];
+var difficulty=0, selected=-1, legalCache=[], moveHistory=[], gameOver=false, thinking=false, lastMove=null, hintMove=null;
+var coachEl=document.getElementById('coachText'), statusEl=document.getElementById('statusText');
+var boardEl=document.getElementById('board'), hintLine=document.getElementById('hintLine');
+function say(t){ coachEl.textContent=t; }
+function sqName(i){ return 'abcdefgh'[i%8]+(8-Math.floor(i/8)); }
+function dangerSquares(){
+  var set={}; for(var i=0;i<64;i++){var p=state.b[i]; if(p&&p.c==='w'&&p.t!=='k'&&attacked(state,i,'b')) set[i]=true;} return set;
+}
+function drawBoard(){
+  var danger=(state.turn==='w'&&!gameOver)?dangerSquares():{};
+  var inCheck=attacked(state,kingSq(state,'w'),'b');
+  var targets={};
+  if(selected>=0) legalCache.filter(function(m){return m.from===selected}).forEach(function(m){ targets[m.to]=m; });
+  var html='';
+  for(var i=0;i<64;i++){
+    var r=Math.floor(i/8), c=i%8, p=state.b[i];
+    var cls='cell '+(((r+c)%2===0)?'l':'d');
+    if(lastMove&&(i===lastMove.from||i===lastMove.to)) cls+=' lastmove';
+    if(inCheck&&i===kingSq(state,'w')) cls+=' check';
+    if(hintMove&&(i===hintMove.from||i===hintMove.to)) cls+=' hintSq';
+    if(i===selected) cls+=' sel';
+    html+='<button class="'+cls+'" data-sq="'+i+'" role="gridcell" aria-label="Ô '+sqName(i)+(p?', quân '+NAME[p.t]+(p.c==='w'?' Trắng':' Đen'):'')+'">';
+    if(danger[i]) html+='<span class="dangerring"></span>';
+    if(p) html+='<span class="piece '+p.c+'">'+pieceSVG(p.t,p.c)+'</span>';
+    if(targets[i]) html+= targets[i].cap?'<span class="capring"></span>':'<span class="dot"></span>';
+    html+='</button>';
+  }
+  boardEl.innerHTML=html;
+  if(hintMove){
+    var a={x:(hintMove.from%8)*100+50, y:Math.floor(hintMove.from/8)*100+50};
+    var b={x:(hintMove.to%8)*100+50, y:Math.floor(hintMove.to/8)*100+50};
+    var dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy)||1, sh=34/len;
+    hintLine.setAttribute('x1',a.x); hintLine.setAttribute('y1',a.y);
+    hintLine.setAttribute('x2',b.x-dx*sh); hintLine.setAttribute('y2',b.y-dy*sh);
+    hintLine.setAttribute('opacity','0.92');
+  } else {
+    hintLine.setAttribute('opacity','0');
+  }
+}
+function render(){
+  drawBoard();
+  var counts={w:{p:8,n:2,b:2,r:2,q:1},b:{p:8,n:2,b:2,r:2,q:1}};
+  state.b.forEach(function(p){ if(p)counts[p.c][p.t]--; });
+  function capStr(col){ var s=''; ['q','r','b','n','p'].forEach(function(t){ for(var k=0;k<counts[col][t];k++)s+='<span class="cap-piece '+col+'">'+pieceSVG(t,col)+'</span>'; }); return s; }
+  document.getElementById('capByWhite').innerHTML=capStr('b');
+  document.getElementById('capByBlack').innerHTML=capStr('w');
+  statusEl.textContent= gameOver?'🏁 Ván cờ đã xong': thinking?'🤔 Máy đang nghĩ...': state.turn==='w'?'🟢 Lượt của bé (Trắng)':'⚫ Máy đang đi...';
+  document.getElementById('btnHint').disabled=thinking||gameOver||state.turn!=='w';
+  document.getElementById('btnUndo').disabled=thinking||moveHistory.length===0;
+}
+function explainMove(m){
+  var p=state.b[m.from], ns=applyMove(state,m), cap=ns._cap;
+  var givesCheck=attacked(ns,kingSq(ns,'b'),'w');
+  if(cap&&VAL[cap.t]>=500) return 'Đi '+NAME[p.t]+' tới '+sqName(m.to)+' sẽ ăn được '+NAME[cap.t]+' của máy nè, quân to đó!';
+  if(cap) return 'Đi '+NAME[p.t]+' tới '+sqName(m.to)+' sẽ ăn được '+NAME[cap.t]+' của máy nè!';
+  if(givesCheck) return 'Đi '+NAME[p.t]+' tới '+sqName(m.to)+' là chiếu Vua máy đó, giỏi lắm!';
+  if(m.castle) return 'Nhập thành nè! Vua núp sau Tốt sẽ an toàn hơn nhiều.';
+  if(m.promo) return 'Đưa Tốt tới cuối bàn là phong Hậu, mạnh nhất bàn luôn!';
+  if(p.t==='n') return 'Đưa Mã ra giữa bàn cờ nhé, ở giữa Mã đi được nhiều ô nhất.';
+  if(p.t==='p'&&Math.floor(m.from/8)===6) return 'Đẩy Tốt ra để mở đường cho Tượng và Mã cùng ra chơi nhé.';
+  return 'Đi '+NAME[p.t]+' tới '+sqName(m.to)+' là nước hay, quân của con sẽ đứng ở chỗ thoáng và an toàn.';
+}
+function opportunityTip(){
+  var moves=legalCache, i;
+  for(i=0;i<moves.length;i++){ var ns=applyMove(state,moves[i]); if(ns._cap&&!attacked(ns,moves[i].to,'b')&&VAL[ns._cap.t]>=320) return 'Mắt tinh nè: có quân của máy đang để hở, con tìm xem ăn miễn phí được quân nào không? Bấm Gợi ý nếu chưa thấy nhé.';
+  }
+  for(i=0;i<moves.length;i++){ var ns2=applyMove(state,moves[i]); if(attacked(ns2,kingSq(ns2,'b'),'w')) return 'Có nước chiếu Vua máy trong tầm tay đó, con thử tìm xem là quân nào?';
+  }
+  return null;
+}
+function afterPlayerTurnCoach(){
+  var danger=dangerSquares(), keys=Object.keys(danger);
+  if(attacked(state,kingSq(state,'w'),'b')){ say('Vua của con đang bị chiếu! Nhớ cứu Vua trước nhé: chạy Vua, che chắn, hoặc ăn quân đang chiếu.'); return; }
+  if(keys.length){ var p=state.b[keys[0]]; say('Cẩn thận nhé: '+NAME[p.t]+' của con đang bị máy nhắm ăn đó (vòng đỏ quanh quân). Lượt này nhớ bảo vệ bạn ấy!'); return; }
+  var tip=opportunityTip(); if(tip){ say(tip); return; }
+  say('Tới lượt con! Nhìn khắp bàn một vòng: quân nào của máy đang hở? Quân nào của con đang nguy hiểm? Rồi hãy đi nhé.');
+}
+function onTap(i){
+  if(gameOver||thinking||state.turn!=='w')return;
+  hintMove=null;
+  if(selected>=0){ var m=legalCache.find(function(x){return x.from===selected&&x.to===i}); if(m){ doPlayerMove(m); return; } }
+  var p=state.b[i];
+  if(p&&p.c==='w'){ selected=i; say(NAME[p.t]+' đi được tới các ô có chấm xanh đó con. Chạm vào một ô để đi nhé!'); }
+  else selected=-1;
+  render();
+}
+boardEl.addEventListener('click',function(e){
+  var cell=e.target.closest('.cell'); if(!cell)return;
+  onTap(parseInt(cell.dataset.sq,10));
+});
+function doPlayerMove(m){
+  moveHistory.push({s:cloneState(state),last:lastMove});
+  state=applyMove(state,m); lastMove=m; selected=-1; hintMove=null;
+  var cap=state._cap;
+  render();
+  if(checkEnd())return;
+  if(cap) say('Hay quá, con vừa ăn được '+NAME[cap.t]+' của máy! Chờ máy đi nhé...');
+  else say('Nước đi đẹp! Chờ máy nghĩ một chút nhé...');
+  thinking=true; render();
+  setTimeout(aiMove,650);
+}
+function aiMove(){
+  var moves=legalMoves(state,'b'); if(!moves.length){thinking=false;checkEnd();return;}
+  var cfg=DIFFS[difficulty], chosen;
+  if(Math.random()<cfg.random){ chosen=moves[Math.floor(Math.random()*moves.length)]; }
+  else { var bm=bestMoveFor(state,'b',cfg.depth); chosen=bm?bm.move:moves[0]; }
+  state=applyMove(state,chosen); lastMove=chosen; thinking=false;
+  legalCache=legalMoves(state,'w');
+  render();
+  if(checkEnd())return;
+  afterPlayerTurnCoach();
+}
+function checkEnd(){
+  var col=state.turn, moves=legalMoves(state,col);
+  if(moves.length>0){ if(state.half>=100){endGame('draw');return true;} return false; }
+  if(attacked(state,kingSq(state,col),opp(col))){ endGame(col==='b'?'win':'lose'); } else endGame('draw');
+  return true;
+}
+function endGame(kind){
+  gameOver=true; render();
+  var t=document.getElementById('modalTitle'),x=document.getElementById('modalText'),e=document.getElementById('modalEmoji');
+  if(kind==='win'){ e.textContent='🎉'; t.textContent='Con thắng rồi!'; x.textContent='Bài học của ván này: con đã biết nhìn quân nào đang nguy hiểm trước khi đi. Giữ thói quen đó là con sẽ thắng nhiều ván nữa!'; say('Con chiếu hết máy rồi, thắng thật rồi nè! 🎉'); }
+  else if(kind==='lose'){ e.textContent='🌱'; t.textContent='Ván này máy thắng, không sao đâu!'; x.textContent='Bài học của ván này: trước khi đi, hãy nhìn xem Vua của mình có đang bị quân nào của máy nhắm vào không. Mình chơi lại và nhớ điều này nhé!'; say('Ván này mình học được một điều mới, chơi lại là sẽ giỏi hơn nè!'); }
+  else { e.textContent='🤝'; t.textContent='Hòa rồi!'; x.textContent='Bài học của ván này: hết nước đi mà không bị chiếu cũng là hòa. Con đã giữ được Vua an toàn tới cuối ván, giỏi lắm!'; }
+  setTimeout(function(){document.getElementById('overlay').classList.add('show')},500);
+}
+function reset(){
+  state=newState(); moveHistory=[]; selected=-1; lastMove=null; hintMove=null; gameOver=false; thinking=false;
+  legalCache=legalMoves(state,'w');
+  document.getElementById('overlay').classList.remove('show');
+  say('Ván mới nè! Con cầm Trắng đi trước. Mức đang chơi: '+DIFFS[difficulty].name+' — '+DIFFS[difficulty].note+'.');
+  render();
+}
+document.getElementById('btnHint').addEventListener('click',function(){
+  if(state.turn!=='w'||gameOver)return;
+  var bm=bestMoveFor(state,'w',2); if(!bm)return;
+  hintMove=bm.move; selected=bm.move.from; render();
+  say('💡 '+explainMove(bm.move));
+});
+document.getElementById('btnUndo').addEventListener('click',function(){
+  if(thinking||moveHistory.length===0)return;
+  var snap=moveHistory.pop();
+  state=snap.s; lastMove=snap.last; selected=-1; hintMove=null; gameOver=false;
+  document.getElementById('overlay').classList.remove('show');
+  legalCache=legalMoves(state,'w');
+  say('Đã đi lại rồi, thoải mái thử nước khác nhé. Đi lại bao nhiêu lần cũng được, không bị phạt đâu!');
+  render();
+});
+document.getElementById('btnNew').addEventListener('click',reset);
+document.getElementById('btnAgain').addEventListener('click',reset);
+var THEME_NAMES={pink:'Hồng',mint:'Bạc hà',lavender:'Oải hương',cream:'Kem vàng',sky:'Xanh trời',wood:'Gỗ cổ điển'};
+document.getElementById('themeBar').addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b)return;
+  document.documentElement.setAttribute('data-theme',b.dataset.theme);
+  document.querySelectorAll('#themeBar button').forEach(function(x){x.classList.toggle('active',x===b)});
+  say('Đã đổi màu bàn cờ sang '+THEME_NAMES[b.dataset.theme]+' rồi nè! Các ô sáng và ô tối đã đổi màu theo, quân cờ giữ nguyên, cách chơi vẫn y như cũ.');
+});
+document.getElementById('diffBar').addEventListener('click',function(e){
+  var b=e.target.closest('button'); if(!b)return;
+  difficulty=parseInt(b.dataset.diff,10);
+  document.querySelectorAll('#diffBar button').forEach(function(x){x.classList.toggle('active',x===b)});
+  say('Đã đổi sang mức '+DIFFS[difficulty].name+': '+DIFFS[difficulty].note+'. Đổi mức giữa ván cũng được, ván đang chơi vẫn tiếp tục nhé.');
+});
+var settingsOverlay=document.getElementById('settingsOverlay');
+document.getElementById('btnSettings').addEventListener('click',function(){settingsOverlay.classList.add('show')});
+document.getElementById('btnSettingsDone').addEventListener('click',function(){settingsOverlay.classList.remove('show')});
+settingsOverlay.addEventListener('click',function(e){ if(e.target===settingsOverlay) settingsOverlay.classList.remove('show'); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') settingsOverlay.classList.remove('show'); });
+window.addEventListener('error',function(e){
+  var box=document.getElementById('errOverlay');
+  if(box&&e.message){ box.style.display='block'; box.textContent='Có lỗi nhỏ: '+e.message; }
+});
+reset();
+</script>
+</body>
+</html>
