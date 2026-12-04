@@ -39,12 +39,12 @@ button{min-height:44px}
 .wrap .actions{grid-area:actions;margin-top:0}
 .legend{grid-area:legend;align-self:start}
 @media (min-width:700px){
-  .wrap .coach{height:164px}
+  .wrap .coach{height:192px}
   .captured{flex-direction:column;align-items:flex-start;gap:2px}
 }
 @media (min-width:700px) and (max-width:980px){
   .wrap{grid-template-columns:minmax(0,1fr) 268px;column-gap:14px}
-  .wrap .coach{height:204px}
+  .wrap .coach{height:232px}
   .wrap .actions{grid-template-columns:1fr 1fr}
   .btn-hint{grid-column:1/-1}
 }
@@ -58,13 +58,19 @@ h1{font-family:"Baloo 2",cursive;font-size:23px;line-height:1.1;margin:0}
 .btn-settings:active{transform:scale(.96)}
 
 /* coach */
-.coach{display:flex;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:9px 12px;box-shadow:var(--shadow);align-items:flex-start;height:106px;overflow:hidden}
+.coach{display:flex;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:9px 12px;box-shadow:var(--shadow);align-items:flex-start;height:142px;overflow:hidden}
 .avatar{flex:0 0 38px;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,#FFE29A 55%,#FFC94D);display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08),0 4px 10px rgba(0,0,0,.12);border:2px solid #fff}
 .coach>div{min-width:0}
+.coach-main{flex:1;display:flex;flex-direction:column;min-height:0}
 .coach p{margin:2px 0 0;font-size:14.5px;line-height:1.4;font-weight:700}
-@media (max-width:560px){.coach{height:140px}}
-@media (max-width:380px){.coach{height:158px}.coach p{font-size:13.5px}}
-@media (max-height:560px){.coach{height:96px}}
+.voice-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.voice-btn{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 11px;min-height:32px;font-family:"Nunito",sans-serif;font-weight:800;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;line-height:1.15}
+.voice-btn:active{transform:scale(.96)}
+.voice-btn.off{opacity:.6}
+.voice-btn[disabled]{opacity:.45;cursor:default}
+@media (max-width:560px){.coach{height:178px}}
+@media (max-width:380px){.coach{height:196px}.coach p{font-size:13.5px}}
+@media (max-height:560px){.coach{height:132px}}
 .coach small{color:var(--muted);font-weight:800;letter-spacing:.02em}
 /* difficulty */
 .label{font-family:"Baloo 2";font-weight:800;font-size:14px;margin:16px 2px 8px;display:flex;justify-content:space-between;align-items:center}
@@ -141,7 +147,12 @@ h1{font-family:"Baloo 2",cursive;font-size:23px;line-height:1.1;margin:0}
 
   <div class="coach">
     <div class="avatar">🦉</div>
-    <div><small>CÔ CÚ MÈO NÓI</small><p id="coachText">Chào con! Chạm vào một quân Trắng để xem các ô đi được, rồi chạm vào ô đích là đi. Cần giúp thì bấm nút Gợi ý nhé!</p></div>
+    <div class="coach-main"><small>CÔ CÚ MÈO NÓI</small><p id="coachText">Chào con! Chạm vào một quân Trắng để xem các ô đi được, rồi chạm vào ô đích là đi. Cần giúp thì bấm nút Gợi ý nhé!</p>
+      <div class="voice-row" id="voiceRow">
+        <button type="button" class="voice-btn" id="btnReplayVoice" aria-label="Nghe lại lời cô Cú">🔊 Nghe lại</button>
+        <button type="button" class="voice-btn" id="btnVoiceToggle" aria-pressed="true">🔊 Đọc lời cô Cú: Bật</button>
+      </div>
+    </div>
   </div>
 
   <div class="main-col">
@@ -184,6 +195,10 @@ h1{font-family:"Baloo 2",cursive;font-size:23px;line-height:1.1;margin:0}
 <div class="overlay" id="settingsOverlay">
   <div class="modal settings-modal" role="dialog" aria-modal="true" aria-label="Cài đặt">
     <h2>⚙️ Cài đặt</h2>
+  <div id="voiceSettingsBlock">
+  <div class="label">Giọng đọc của cô Cú <span>Đọc thành tiếng mỗi lời cô Cú nói, bằng giọng tiếng Việt trên máy của bé</span></div>
+  <button type="button" class="voice-btn" id="btnVoiceToggleSettings" aria-pressed="true" style="width:100%;justify-content:center;min-height:44px;font-size:14px">🔊 Đọc lời cô Cú: Bật</button>
+  </div>
   <div class="label">Mức độ khó <span>Mầm non là dễ nhất, dành cho bé mới tập nghĩ nước đi</span></div>
   <div class="diff" id="diffBar">
     <button data-diff="0" class="active">🌱 Mầm non<small>Dễ nhất</small></button>
@@ -488,7 +503,78 @@ var DIFFS=[
 var difficulty=0, selected=-1, legalCache=[], moveHistory=[], gameOver=false, thinking=false, lastMove=null, hintMove=null;
 var coachEl=document.getElementById('coachText'), statusEl=document.getElementById('statusText');
 var boardEl=document.getElementById('board'), hintLine=document.getElementById('hintLine');
-function say(t){ coachEl.textContent=t; }
+// ===== Voice for Co Cu Meo (browser speechSynthesis, Vietnamese) =====
+// Coach messages are generated dynamically per position, so they are spoken
+// at runtime with the device's own speech engine. No server, no recordings.
+var VOICE_KEY='be-tap-choi-co-voice-v1';
+var voiceSupported=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
+var voiceEnabled=true;
+try{ voiceEnabled=localStorage.getItem(VOICE_KEY)!=='0'; }catch(e){ voiceEnabled=true; }
+var viVoice=null;
+function pickViVoice(){
+  if(!voiceSupported)return;
+  try{
+    var vs=window.speechSynthesis.getVoices()||[];
+    viVoice=null;
+    for(var i=0;i<vs.length;i++){ var lg=(vs[i].lang||'').toLowerCase(); if(lg.indexOf('vi')===0){ viVoice=vs[i]; break; } }
+  }catch(e){ viVoice=null; }
+}
+if(voiceSupported){
+  pickViVoice();
+  try{ window.speechSynthesis.onvoiceschanged=pickViVoice; }catch(e){}
+  if(window.speechSynthesis.addEventListener){ try{ window.speechSynthesis.addEventListener('voiceschanged',pickViVoice); }catch(e){} }
+}
+var voiceBtns=[document.getElementById('btnVoiceToggle'),document.getElementById('btnVoiceToggleSettings')];
+function updateVoiceUI(){
+  var label=voiceEnabled?'🔊 Đọc lời cô Cú: Bật':'🔇 Đọc lời cô Cú: Tắt';
+  voiceBtns.forEach(function(b){ if(!b)return; b.textContent=label; b.setAttribute('aria-pressed',voiceEnabled?'true':'false'); b.classList.toggle('off',!voiceEnabled); });
+  if(!voiceSupported){
+    var row=document.getElementById('voiceRow'); if(row)row.style.display='none';
+    var blk=document.getElementById('voiceSettingsBlock'); if(blk)blk.style.display='none';
+  }
+}
+var lastSpokenText='', lastSpokenAt=0;
+function cleanForSpeech(t){
+  return (t||'').replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g,'').replace(/[💡🎉🌱🤝🏁🟢⚫🤔🔊🔇↩🔄⚙✔▶🌸🌿💜🍮☁🪵📗📘📕]/g,'').replace(/\s+/g,' ').trim();
+}
+function speakCoach(text,force){
+  if(!voiceSupported||!voiceEnabled)return;
+  var clean=cleanForSpeech(text);
+  if(!clean)return;
+  var now=Date.now();
+  if(!force&&clean===lastSpokenText&&(now-lastSpokenAt)<500)return;
+  lastSpokenText=clean; lastSpokenAt=now;
+  try{
+    window.speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(clean);
+    u.lang='vi-VN'; u.rate=0.97; u.pitch=1.1; u.volume=1;
+    if(viVoice)u.voice=viVoice;
+    window.speechSynthesis.speak(u);
+  }catch(e){ /* speech must never break the game */ }
+}
+function setVoiceEnabled(on){
+  voiceEnabled=!!on;
+  try{ localStorage.setItem(VOICE_KEY,voiceEnabled?'1':'0'); }catch(e){}
+  updateVoiceUI();
+  if(!voiceEnabled){ try{ if(voiceSupported)window.speechSynthesis.cancel(); }catch(e){} }
+}
+voiceBtns.forEach(function(b){
+  if(!b)return;
+  b.addEventListener('click',function(){
+    // Toggle only: never routes through say(), so this tap cannot speak twice.
+    setVoiceEnabled(!voiceEnabled);
+    if(voiceEnabled) speakCoach(coachEl.textContent,true);
+  });
+});
+var replayBtn=document.getElementById('btnReplayVoice');
+if(replayBtn){
+  replayBtn.addEventListener('click',function(){
+    if(!voiceEnabled) setVoiceEnabled(true);
+    speakCoach(coachEl.textContent,true);
+  });
+}
+updateVoiceUI();
+function say(t){ coachEl.textContent=t; speakCoach(t); }
 function sqName(i){ return 'abcdefgh'[i%8]+(8-Math.floor(i/8)); }
 function dangerSquares(){
   var set={}; for(var i=0;i<64;i++){var p=state.b[i]; if(p&&p.c==='w'&&p.t!=='k'&&attacked(state,i,'b')) set[i]=true;} return set;
@@ -608,7 +694,7 @@ function endGame(kind){
   var t=document.getElementById('modalTitle'),x=document.getElementById('modalText'),e=document.getElementById('modalEmoji');
   if(kind==='win'){ e.textContent='🎉'; t.textContent='Con thắng rồi!'; x.textContent='Bài học của ván này: con đã biết nhìn quân nào đang nguy hiểm trước khi đi. Giữ thói quen đó là con sẽ thắng nhiều ván nữa!'; say('Con chiếu hết máy rồi, thắng thật rồi nè! 🎉'); }
   else if(kind==='lose'){ e.textContent='🌱'; t.textContent='Ván này máy thắng, không sao đâu!'; x.textContent='Bài học của ván này: trước khi đi, hãy nhìn xem Vua của mình có đang bị quân nào của máy nhắm vào không. Mình chơi lại và nhớ điều này nhé!'; say('Ván này mình học được một điều mới, chơi lại là sẽ giỏi hơn nè!'); }
-  else { e.textContent='🤝'; t.textContent='Hòa rồi!'; x.textContent='Bài học của ván này: hết nước đi mà không bị chiếu cũng là hòa. Con đã giữ được Vua an toàn tới cuối ván, giỏi lắm!'; }
+  else { e.textContent='🤝'; t.textContent='Hòa rồi!'; x.textContent='Bài học của ván này: hết nước đi mà không bị chiếu cũng là hòa. Con đã giữ được Vua an toàn tới cuối ván, giỏi lắm!'; say('Hòa rồi! Con đã giữ được Vua an toàn tới cuối ván, giỏi lắm!'); }
   setTimeout(function(){document.getElementById('overlay').classList.add('show')},500);
 }
 function reset(){
