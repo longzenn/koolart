@@ -5899,6 +5899,18 @@ function makePieceMesh(piece){
   g.scale.set(s, s, s);
   return g;
 }
+/* Re-apply a placed piece's stored transform to its live mesh: cell
+   position, quarter-turn rotation plus any decor variant rotation, and
+   decor scale. Same math makePieceMesh uses at build time; needed by the
+   in-place edits (tap-to-rotate, switch lever rebuild, long-press switch
+   rotation) that keep the existing mesh and only change stored fields. */
+function applyPieceTransform(p){
+  if(!p || !p.mesh) return;
+  p.mesh.position.set(wx(p.x), 0, wz(p.z));
+  p.mesh.rotation.y = -p.rot * Math.PI / 2 + (p.vrot || 0);
+  var s = p.vscale || 1;
+  p.mesh.scale.set(s, s, s);
+}
 
 /* ================= State ================= */
 var pieces = {}; // key -> {x,z,type,rot,mesh}
