@@ -1,5 +1,29 @@
 # Vườn của Bánh Mì
 
+## Phiên bản 5.1 · Bánh Mì đi chơi xa
+
+Khi nâng cấp từ 5.0 hoặc 5.0.1, đóng các thẻ đang chơi, giải nén và chép đầy đủ bản mới vào thư mục web cũ, gồm cả thư mục art. Giữ nguyên địa chỉ truy cập và dữ liệu trang. Mở lại khi có mạng để tải phiên bản mới. Không cần cài các phiên bản trước. Trên máy tính có thể mở trực tiếp index.html sau khi giải nén.
+
+### Chân dung
+
+Vào Máy ảnh, chọn Cận cảnh hoặc Toàn vườn rồi thử Nháy mắt và Cười tít mắt. Kéo ngang để xem góc nghiêng khi để dáng Tự nhiên. Gương mặt dùng mô hình má tròn và lớp vẽ mắt, má, miệng được cập nhật khi đổi biểu cảm. Một số biểu cảm cũng xuất hiện khi ngáp, chớp mắt hoặc thu hoạch.
+
+### Tám điểm đến
+
+Chạm Bản đồ gần thanh cấp độ. Vị trí hiện tại được đánh dấu hồng. Chạm tên điểm đến để Bánh Mì và Pate tới ngay, không tốn xu. Chọn Vườn nhà để trở về. Cả tám nơi đều nối liền bằng đường đi bộ.
+
+- Đi về phía bắc của vườn để đến quảng trường.
+- Theo lối đá về phía tây, qua Cầu hoa để vào Rừng nấm.
+- Về phía đông, đi vòng qua luống bên phải để tới cối xay gió giữa hoa hướng dương.
+- Đi xuống phía nam, qua cầu gỗ Hồ sen đến Vườn táo và Bãi dã ngoại. Táo và nấm là cảnh trang trí. Việc trồng và thu hoạch vẫn diễn ra ở vườn nhà.
+- Trong Máy ảnh có thêm ba góc chụp tại Rừng nấm, Vườn táo và Bãi dã ngoại. Góc chụp chỉ thay đổi camera, còn Bản đồ đưa cả hai nhân vật tới nơi.
+
+Mã mới gồm src/face.js cho biểu cảm, tools/characters.js cho mô hình, src/trails.js cho bản đồ và giới hạn di chuyển, src/countryside.js cho cảnh quan. Kiểm thử đường đi nằm trong trails.test.mjs. Chạy npm test để kiểm tra.
+
+## Bản sửa 5.0.1
+
+Đã sửa vệt hồng dài do cánh hoa mùa xuân bị kéo giãn lúc rơi xuống đất. Nếu đang dùng 5.0, chỉ cần thay game.js và sw.js trên hosting rồi đóng các thẻ game và mở lại khi có mạng. Không xóa dữ liệu trang.
+
 ## Phiên bản 5.0 · Bốn mùa yêu thương
 
 Đây là bản tích hợp 4.0, 4.5 và 5.0. Không cần cài lần lượt. Giải nén và chép nội dung vào đúng thư mục web của bản 3.5. Giữ thư mục art và fonts, không xóa dữ liệu Safari. Đóng các thẻ đang chơi rồi mở lại khi còn mạng. Bản mới bổ sung home và pref.season vào dữ liệu cũ, dùng chung khóa vuon-banh-mi-v1. Bản mở từ tệp trên máy tính tùy thuộc cách trình duyệt quản lý bộ nhớ cho tệp cục bộ. Nếu đã chơi qua địa chỉ web, hãy tiếp tục mở đúng địa chỉ đó.

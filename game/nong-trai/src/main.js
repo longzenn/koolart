@@ -1,3 +1,4 @@
+import { places, atlas } from "./trails.js";
 import { homeUI } from "./homeUI.js";
 import { calendar, seasons } from "./homestead.js";
 import { album } from "./album.js";
@@ -28,6 +29,7 @@ let tool = 0,
   qty = 1,
   lastDay = s.day;
 const labels = {
+  map: "Bản đồ",
   kitchen: "Căn bếp",
   village: "Làng nhỏ",
   quest: "Nhiệm vụ",
@@ -55,6 +57,7 @@ const nav = (i) =>
   "</span></button>";
 $("nav").innerHTML = ["quest", "book", "settings"].map(nav).join("");
 $("aside").innerHTML = ["kitchen", "village", "shop", "sell"].map(nav).join("");
+$("#atlas").innerHTML = icon("map") + "<span>Bản đồ</span>";
 $("#inspect").innerHTML = icon("plant") + "<span>Xem cây</span>";
 function slot(i) {
   return (
@@ -258,6 +261,10 @@ function open(id, k = 0, keep = false, retain = keep) {
   const p = s.plots[k],
     seed = seeds[k];
   switch (id) {
+    case "map":
+      h = "Bản đồ làng";
+      html = atlas(w.here);
+      break;
     case "kitchen":
     case "village":
       if (!keep) home.init(id, k);
@@ -562,6 +569,13 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   const { page: id, slot, do: a, i } = b.dataset,
     k = +i;
+  if (b.dataset.trip != null) {
+    const i = Number(b.dataset.trip);
+    modal.close();
+    w.travel(i);
+    setTimeout(() => notify("Đã đến " + places[i][0] + "!"), 90);
+    return;
+  }
   if (b.dataset.home) return home.handle(b.dataset.home, +b.dataset.arg);
   if (id) return open(id, id === "plant" ? w.target : 0);
   if (slot != null) {

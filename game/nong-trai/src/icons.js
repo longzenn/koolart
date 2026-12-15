@@ -1,4 +1,6 @@
 const art = {
+  map: '<path fill="#fff1bb" d="M5 13L23 6L42 13L59 6V51L42 58L23 51L5 58Z"/><path fill="#9bc86c" d="M23 7L42 13V57L23 51Z"/><path fill="none" stroke-dasharray="3 4" stroke-width="3" d="M12 43Q25 16 34 36T51 38"/><path fill="#e85338" d="M40 37Q16 9 40 6Q64 10 40 37Z"/><circle fill="#fff6dc" cx="40" cy="17" r="5"/>',
+
   kitchen:
     '<path fill="#e76141" d="M10 27H54V45Q54 56 43 56H21Q10 56 10 45Z"/><path fill="#ffbd66" d="M7 27Q32 4 57 27Z"/><rect fill="#735036" x="26" y="10" width="12" height="7" rx="3"/><path fill="#ffdb86" d="M4 32H12V39H4ZM52 32H60V39H52Z"/><path fill="#fff3ca" d="M32 47Q16 36 27 34L32 37Q41 29 42 38Z"/>',
   village:

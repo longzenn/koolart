@@ -79,7 +79,7 @@ export function valley(girl, arms) {
     o = new T.Object3D();
   for (let j = 0; j < 46; j++) {
     const a = j * 2.4;
-    o.position.set(Math.sin(a) * (21 + 3 * Math.sin(j)), 0, Math.cos(a) * 33);
+    o.position.set(Math.sin(a) * (25 + 2 * Math.sin(j)), 0, Math.cos(a) * 43);
     o.scale.setScalar(1.28 + 0.58 * Math.sin(j * 6.77));
     o.updateMatrix();
     pines.setMatrixAt(j, o.matrix);
@@ -93,7 +93,7 @@ export function valley(girl, arms) {
   );
   for (let i = 0; i < 26; i++) {
     const a = i * 2.4;
-    o.position.set(29 * Math.sin(a), -1, 34 * Math.cos(a));
+    o.position.set(35 * Math.sin(a), -1, 46 * Math.cos(a));
     o.scale.set(10, 5 + 3 * Math.sin(4 * i), 9);
     o.updateMatrix();
     hills.setMatrixAt(i, o.matrix);

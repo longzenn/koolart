@@ -1,12 +1,12 @@
 {
   "name": "vuon-cua-banh-mi",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "esbuild src/boot.js --bundle --minify --outfile=game.js",
     "art": "node tools/export.mjs && node tools/textures.mjs && node tools/offline.mjs",
-    "test": "node test.mjs && node friend.test.mjs && node home.test.mjs"
+    "test": "node test.mjs && node friend.test.mjs && node home.test.mjs && node trails.test.mjs"
   },
   "dependencies": {
     "three": "0.169.0"

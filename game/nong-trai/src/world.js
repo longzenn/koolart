@@ -1,3 +1,5 @@
+import { ground, places } from "./trails.js";
+import { countryside } from "./countryside.js";
 import { festivals } from "./festivals.js";
 import { neighbors } from "./neighbors.js";
 import { calendar } from "./homestead.js";
@@ -102,7 +104,11 @@ export function world(canvas, s, select, save, notify, meet) {
           `
        vec4 mvPosition=instanceMatrix*vec4(transformed,1.);
        float seed=instanceMatrix[3].x;
-       mvPosition.y=mod(mvPosition.y-breeze*(.57+.13*sin(seed)),7.);
+       // Wrap the centre once per petal. Wrapping vertices separately stretches
+       // triangles across the entire garden when they straddle the ground.
+       float centerY=instanceMatrix[3].y;
+       float height=mod(centerY-breeze*(.57+.13*sin(seed)),7.);
+       mvPosition.y+=height-centerY;
        mvPosition.x+=.58*sin(seed+breeze*1.4)+.42*cos(breeze*.6);
        mvPosition.z+=.32*sin(breeze*1.6+seed);
        mvPosition=modelViewMatrix*mvPosition;
@@ -153,6 +159,7 @@ export function world(canvas, s, select, save, notify, meet) {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 64, 64);
   const shade = new T.CanvasTexture(c);
+  const trails = countryside(shade);
   const fire = document.createElement("canvas");
   fire.width = fire.height = 64;
   const pen = fire.getContext("2d"),
@@ -440,12 +447,7 @@ export function world(canvas, s, select, save, notify, meet) {
     if (view !== 3)
       for (const o of [girl, pet]) {
         const { x, z } = o.position;
-        o.position.y =
-          z > 12.34 && Math.abs(x) < 1.4
-            ? 0.22 + 0.62 * Math.cos((z - 17) * 0.34)
-            : Math.abs(Math.abs(x) - 3.79) < 2.64 && Math.abs(z) < 2.63
-              ? 0.268
-              : 0;
+        o.position.y = ground(x, z);
       }
     pal.update(t, dt, view, dx || dz);
     focus.lerp(girl.position, 1 - Math.exp(-dt * 6));
@@ -509,6 +511,18 @@ export function world(canvas, s, select, save, notify, meet) {
     if (view === 11) {
       camera.position.set(-12.2, 2.03 * front, 7.75);
       camera.lookAt(-13, 1.64, -3.65);
+    }
+    if (view === 13) {
+      camera.position.set(-15.31, 2.08 * front, 4.31);
+      camera.lookAt(-17.28, 1.12, -2.83);
+    }
+    if (view === 14) {
+      camera.position.set(-6.19, 2.42 * front, 31.75);
+      camera.lookAt(-7.24, 1.68, 23.53);
+    }
+    if (view === 15) {
+      camera.position.set(3.95, 2.91 * front, 31.46);
+      camera.lookAt(6.62, 1.37, 24.76);
     }
     const yardDistance =
       7.35 * Math.min(1.69, Math.max(1, 0.77 / camera.aspect));
@@ -658,6 +672,7 @@ export function world(canvas, s, select, save, notify, meet) {
       }
       attr.needsUpdate = true;
     }
+    trails(girl.position.x, girl.position.z, view, slow);
     valleyFrame(t, dark, wet, view, slow);
     animateWater(t, wet, dark, renderer, camera, slow);
     jets.rotation.y = 0.017 * Math.sin(t * 3);
@@ -705,7 +720,7 @@ export function world(canvas, s, select, save, notify, meet) {
     document.querySelector("#angle").value = i || 5;
     document.querySelector("#pose").value = 0;
     document.querySelector("#pose").hidden = [
-      1, 3, 4, 6, 7, 8, 9, 10, 11, 12,
+      1, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
     ].includes(i);
     if (!view) heading = girl.rotation.y;
     view = i;
@@ -713,6 +728,22 @@ export function world(canvas, s, select, save, notify, meet) {
       view === 2 ? 0 : view === 3 ? -0.22 : view === 4 ? 0.26 : heading;
   }
   return {
+    get here() {
+      return girl.position;
+    },
+    travel(i) {
+      const [, x, z] = places[i];
+      control.reset();
+      stick.x = stick.z = 0;
+      keys.clear();
+      girl.position.set(x, ground(x, z), z);
+      girl.rotation.y = 0;
+      const px = x + (i === 5 ? 0.65 : 1),
+        pz = z + 0.49;
+      pet.position.set(px, ground(px, pz), pz);
+      pet.rotation.y = 0;
+      focus.set(x, 0, z);
+    },
     pal,
     editor,
     control,

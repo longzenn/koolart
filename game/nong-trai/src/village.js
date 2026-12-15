@@ -236,7 +236,7 @@ export function village() {
   }
   for (let i = 0; i < 26; i++)
     tree(
-      (i % 2 ? 1 : -1) * (18 + rnd() * 6),
+      (i % 2 ? 1 : -1) * (23 + rnd() * 6),
       rnd() * 32 - 15,
       0.7 + rnd(),
       i % 6 === 0 ? 1 : 2,
@@ -595,7 +595,7 @@ export function village() {
     const x = (j - 10.5) * 1.84;
     tree(
       x,
-      32 + 2 * Math.sin(j * 3.4),
+      41 + 2 * Math.sin(j * 3.4),
       0.82 + 0.33 * Math.cos(j * 5),
       j % 5 ? 2 : 0,
     );
@@ -605,7 +605,7 @@ export function village() {
         j % 2 ? "#72b79a" : "#629f92",
         x,
         0,
-        29,
+        46,
         8,
         5 + 3 * Math.sin(j * 4),
         8,
@@ -616,7 +616,7 @@ export function village() {
       rock(
         land,
         j % 2 ? "#73aa92" : "#92be90",
-        side * 28,
+        side * 33,
         0,
         j * 7 - 22,
         8,

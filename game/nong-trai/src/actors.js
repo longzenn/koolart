@@ -1,3 +1,5 @@
+import { blocked } from "./trails.js";
+import { expressions } from "./face.js";
 import { T, scene } from "./shapes.js";
 import { assets, cloth } from "./materials.js";
 export function actors() {
@@ -8,15 +10,15 @@ export function actors() {
     if (o.name) nodes.set(o.name, o);
   });
   const get = (n) => nodes.get(n);
-  const [girl, pet, head, body, bunny, eyes, bunEyes, mouth, tips] = [
+  const [girl, pet, head, body, bunny, cheeks, bunEyes, tips] = [
     "girl",
     "pet",
     "head",
     "body",
     "bunny",
-    "eyes",
+    "cheeks",
     "bunEyes",
-    "mouth",
+
     "tips",
   ].map(get);
   const feet = [get("foot0"), get("foot1")],
@@ -34,6 +36,7 @@ export function actors() {
   });
   for (const key of ["cap", "bow2", "bag", "coat", "shock", "joy"])
     get(key).visible = false;
+  const smile = expressions(cheeks.children[0]);
   let swing = 0;
   const glow = new T.PointLight(0xffe4aa, 0, 2.8);
   pet.add(glow);
@@ -65,20 +68,17 @@ export function actors() {
       yawn,
       Math.pow(Math.max(0, Math.sin(t * 1.91)), 112),
     );
-    eyes.scale.y = 1 - 0.89 * blink;
-    mouth.scale.y = 1 + yawn * 2.9;
-    mouth.scale.x = 1 - yawn * 0.53;
+    smile(
+      blink,
+      yawn,
+      pose === 4 || cheer > 0 || (action === "pick" && elapsed < 1.1),
+      pose === 5,
+    );
     const walking = Math.hypot(dx, dz) > 0.05;
     if (walking) {
       turn(girl, Math.atan2(dx, dz), dt);
-      const blocked = (x, z) =>
-        Math.hypot(x, z + 7.6) < 2.06 ||
-        (x > 3.8 && x < 9 && z < -5.3 && z > -8.5) ||
-        (x < -3.1 && x > -10 && z < -7.2) ||
-        (Math.abs(x) > 7.25 && z < 3.6) ||
-        (z > 12.48 && Math.abs(x) > 0.83);
-      const nx = T.MathUtils.clamp(girl.position.x + dx * dt * 4.8, -11, 11);
-      const nz = T.MathUtils.clamp(girl.position.z + dz * dt * 4.8, -11, 21.58);
+      const nx = girl.position.x + dx * dt * 4.8,
+        nz = girl.position.z + dz * dt * 4.8;
       if (!blocked(nx, girl.position.z)) girl.position.x = nx;
       if (!blocked(girl.position.x, nz)) girl.position.z = nz;
     }

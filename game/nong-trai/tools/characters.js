@@ -76,9 +76,29 @@ export function actors() {
     feet = [];
   // Layered skirt with a scalloped petticoat and stitched bib.
   soft(torso, milk, 0, 0.94, 0, 0.298, 0.234, 0.239);
-  const eyes = group(head),
-    bunEyes = group(bunny),
-    mouth = group(head, 0, -0.164, 0.493);
+  const bunEyes = group(bunny);
+  // Smooth, slightly full cheeks. Project the front onto a single painted surface.
+  const cheeks = group(head);
+  const skinMesh = surface(48, 80, (a, t) => {
+    const y = -Math.cos(Math.PI * t);
+    const r = Math.sin(Math.PI * t);
+    const fullness = 1 + 0.052 * Math.exp(-((y + 0.36) ** 2) / 0.082);
+    const x = 0.525 * r * fullness * Math.sin(a);
+    const z =
+      0.016 +
+      0.501 * r * Math.cos(a) +
+      0.018 * Math.exp(-((y + 0.28) ** 2) / 0.07) * Math.max(0, Math.cos(a));
+    return [x, y * 0.454, z];
+  });
+  const { position, uv } = skinMesh.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i),
+      y = position.getY(i),
+      z = position.getZ(i);
+    uv.setXY(i, z < 0 ? 0.01 : 0.5 + x / 1.12, 0.5 + y / 1.12);
+  }
+  sculpt(cheeks, "white", skinMesh);
+  bake(cheeks);
   const skirt = (color, rows) =>
     sculpt(
       torso,
@@ -152,7 +172,7 @@ export function actors() {
       5,
     );
   }
-  soft(face, skin, 0, 0, 0.015, 0.537, 0.476, 0.506);
+
   soft(face, hair, 0, 0.179, -0.097, 0.591, 0.41, 0.54);
   for (const i of [-1, 1]) {
     soft(face, skin, 0.511 * i, -0.072, 0.054, 0.092, 0.118, 0.084);
@@ -170,46 +190,28 @@ export function actors() {
       [i * 0.49, -0.104, 0.311, 0.017],
       [i * 0.456, -0.324, 0.297, 0],
     ]);
-    soft(
+    // Swept fringe, tapered ends and a pair of side curls.
+    sweep(
       face,
-      i > 0 ? hair : sienna,
-      i * 0.236,
-      0.252,
-      0.36,
-      0.296,
-      0.157,
-      0.142,
-    ).rotation.z = -i * 0.32;
-    line(face, iris, 0.014, [
-      [i * 0.135, 0.112, 0.494],
-      [i * 0.194, 0.133, 0.476],
-      [i * 0.247, 0.123, 0.455],
+      i < 0 ? "#8c4029" : "#843721",
+      [
+        [-0.075, 0.43, 0.31, 0.078],
+        [i * 0.13, 0.341, 0.424, 0.124],
+        [i * 0.276, 0.26, 0.407, 0.103],
+        [i * 0.39, 0.216, 0.346, 0.079],
+        [i * 0.454, 0.134, 0.306, 0.045],
+        [i * 0.443, 0.084, 0.307, 0],
+      ],
+      24,
+      16,
+    );
+    sweep(face, "#a64e2e", [
+      [i * 0.091, 0.386, 0.49, 0],
+      [i * 0.199, 0.322, 0.517, 0.014],
+      [i * 0.299, 0.263, 0.498, 0.009],
+      [i * 0.369, 0.211, 0.432, 0],
     ]);
-    eye(eyes, 0.188 * i, -0.02, 0.488, i);
-    line(face, iris, 0.012, [
-      [0.212 * i, 0.026, 0.481],
-      [0.248 * i, 0.034, 0.46],
-      [0.27 * i, 0.054, 0.452],
-    ]);
-    soft(
-      face,
-      blush,
-      0.317 * i,
-      -0.105,
-      0.408,
-      0.086,
-      0.043,
-      0.019,
-    ).rotation.y = i * 0.676;
-    for (let j = 0; j < 2; j++)
-      ball(
-        face,
-        "#ffe3ba",
-        i * (0.302 + j * 0.033),
-        -0.098,
-        0.445 - j * 0.023,
-        0.011,
-      );
+    flower(face, i * 0.498, -0.155, 0.168, 0.056);
     soft(torso, milk, i * 0.127, 1.037, 0.2, 0.115, 0.074, 0.076);
     line(torso, lilac, 0.046, [
       [i * 0.215, 1.105, 0],
@@ -317,13 +319,21 @@ export function actors() {
     ball(foot, "#ffe695", i * 0.086, -0.299, 0.131, 0.026);
     bake(foot);
   }
-  soft(face, hair, -0.052, 0.294, 0.435, 0.165, 0.135, 0.079).rotation.z = 0.52;
-  line(mouth, "#953a37", 0.014, [
-    [-0.059, 0.008, 0],
-    [0, -0.019, 0],
-    [0.059, 0.008, 0],
-  ]);
-  // Curved brim, woven ridges, orange grosgrain band and daisies.
+  sweep(
+    face,
+    "#943f26",
+    [
+      [0.059, 0.422, 0.366, 0.062],
+      [0.039, 0.323, 0.441, 0.097],
+      [-0.055, 0.244, 0.478, 0.081],
+      [-0.136, 0.19, 0.471, 0.042],
+      [-0.201, 0.177, 0.456, 0],
+    ],
+    24,
+    16,
+  );
+  flower(face, -0.424, 0.196, 0.399, 0.078);
+  flower(face, -0.35, 0.163, 0.44, 0.047);
   const hat = group(head, 0, 0.396, -0.024);
   hat.rotation.x = -0.115;
   hat.rotation.z = 0.036;
@@ -395,32 +405,10 @@ export function actors() {
       [i * 0.31, 0.035, -0.85],
       [i * 0.27, -0.175, -0.91],
     ]);
-    for (let j = 0; j < 3; j++)
-      ball(
-        face,
-        "#dd7953",
-        i * (0.202 + 0.033 * j),
-        -0.108 + 0.018 * Math.sin(4 * j),
-        0.466 - 0.014 * j,
-        0.008,
-      );
-    for (let j = 0; j < 3; j++)
-      sweep(
-        face,
-        "#b76741",
-        [
-          [i * (0.05 + j * 0.047), 0.31, 0.473, 0.001],
-          [i * (0.116 + j * 0.052), 0.255, 0.502 - j * 0.004, 0.008],
-          [i * (0.25 + j * 0.038), 0.179, 0.48 - j * 0.01, 0.001],
-        ],
-        10,
-        5,
-      );
   }
   bake(locksRoot);
   bake(hat);
-  bake(mouth);
-  bake(eyes);
+
   bake(face);
   bake(torso);
   // Plush rabbit, with an articulated floppy ear.
@@ -616,9 +604,9 @@ export function actors() {
     pet,
     bunny,
     plush,
-    eyes,
+    cheeks,
     bunEyes,
-    mouth,
+
     hat,
     locksRoot,
     bow,
