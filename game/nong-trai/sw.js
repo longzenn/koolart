@@ -1,5 +1,5 @@
 const prefix = "banhmi-" + self.registration.scope + "-";
-const version = prefix + "5.0.0";
+const version = prefix + "5.0.1";
 const files = [
   "./",
   "./index.html",

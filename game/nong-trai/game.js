@@ -4008,7 +4008,11 @@ localP=position;`),i.fragmentShader=`uniform sampler2D fabric;varying vec3 local
 `+z.vertexShader.replace("#include <project_vertex>",`
        vec4 mvPosition=instanceMatrix*vec4(transformed,1.);
        float seed=instanceMatrix[3].x;
-       mvPosition.y=mod(mvPosition.y-breeze*(.57+.13*sin(seed)),7.);
+       // Wrap the centre once per petal. Wrapping vertices separately stretches
+       // triangles across the entire garden when they straddle the ground.
+       float centerY=instanceMatrix[3].y;
+       float height=mod(centerY-breeze*(.57+.13*sin(seed)),7.);
+       mvPosition.y+=height-centerY;
        mvPosition.x+=.58*sin(seed+breeze*1.4)+.42*cos(breeze*.6);
        mvPosition.z+=.32*sin(breeze*1.6+seed);
        mvPosition=modelViewMatrix*mvPosition;
