@@ -22,6 +22,7 @@ function notify(msg) {
 }
 const { s, tick, act, persist } = game(notify);
 s.pref.quality ??= 1;
+s.pref.characters ??= 1;
 const mix = soundtrack(s.pref);
 let tool = 0,
   page = "",
@@ -491,6 +492,11 @@ function open(id, k = 0, keep = false, retain = keep) {
           "Cân bằng",
           "Cao",
           "Điện ảnh",
+        ]) +
+        setting("characters", "Chi tiết nhân vật", [
+          "Tiết kiệm",
+          "Tự động",
+          "Đầy đủ",
         ]) +
         setting("shadow", "Chi tiết bóng đổ", ["Thấp", "Tự động"]) +
         setting("detail", "Chi tiết cây", ["Thấp", "Cao"]) +

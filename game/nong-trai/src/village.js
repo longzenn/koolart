@@ -1,3 +1,4 @@
+import { joinery, market } from "./carpentry.js";
 import { assets, grain } from "./materials.js";
 import { water } from "./water.js";
 import { grove } from "./trees.js";
@@ -69,6 +70,19 @@ export function village() {
   for (let j = 0; j < 4 * 3 * 12; j++) rnd();
   path(0, -7.5, 28.8, 4.8);
   const groveScene = grove(rnd);
+  const crown = new T.IcosahedronGeometry(1, 4);
+  const pts = crown.attributes.position,
+    v3 = new T.Vector3();
+  for (let i = 0; i < pts.count; i++) {
+    v3.fromBufferAttribute(pts, i);
+    const { x, y, z } = v3;
+    v3.multiplyScalar(
+      1 +
+        0.098 * Math.cos(6 * x + 3 * z) * Math.sin(5 * y - 3 * x) +
+        0.059 * Math.sin(12 * z + 6 * x - 9 * y),
+    );
+    pts.setXYZ(i, v3.x, v3.y, v3.z);
+  }
   function tree(x, z, size, type) {
     const near = Math.abs(x) < 12 && z > -13 && z < 12;
     if (near) return groveScene.tree(x, z, size, type);
@@ -88,7 +102,7 @@ export function village() {
         u = r * Math.cos(a),
         v = r * Math.sin(a),
         y = 2.67 + q * 1.51 + rnd() * 0.42;
-      const radius = near ? 0.68 + rnd() * 0.49 : 1.43;
+      const radius = 1.39 + 0.18 * Math.cos(j * 4);
       ball(
         g,
         palette[Math.floor(q * 4.96)],
@@ -98,13 +112,14 @@ export function village() {
         radius,
         radius * 0.83,
         radius,
-      );
+      ).geometry = crown;
     }
   }
   const house = group(scene);
   function cottage(x, z, scale) {
     const g = group(x === -6.45 ? house : land, x, 0, z);
     g.scale.setScalar(scale);
+    joinery(g);
     box(g, "#ffdfa4", 0, 1.62, 0, 5, 3.25, 4);
     for (const i of [-1, 1]) {
       box(g, wood, i * 2.43, 1.6, 2.07, 0.21, 3.22, 0.19);
@@ -125,7 +140,28 @@ export function village() {
               0.149,
               0.568,
             );
-            tile.rotation.x = -0.132;
+            tile.rotation.x = -0.132 + 0.022 * Math.cos(k * 2 + j * 7);
+            tube(
+              roof,
+              "#f08351",
+              -2.99 + k * 0.598,
+              0.219,
+              -1.42 + j * 0.482,
+              0.045,
+              0.557,
+              0.045,
+              8,
+            ).rotation.x = 1.445;
+            box(
+              roof,
+              "#913d30",
+              -2.695 + k * 0.598,
+              0.196,
+              -1.177 + j * 0.482,
+              0.582,
+              0.04,
+              0.063,
+            );
           }
       for (const side of [-1, 1]) {
         const shutter = group(g, i * 1.51 + side * 0.741, 1.719, 2.211);
@@ -243,6 +279,7 @@ export function village() {
     );
   // Mabel's fruit stand
   const stall = group(land, 6.4, 0, -6.9);
+  market(stall);
   stall.rotation.y = -0.26;
   for (let i of [-1, 1])
     for (let j of [-1, 1])
@@ -333,6 +370,12 @@ export function village() {
       (1 - i) * 0.681;
   for (const i of [-1, 1]) {
     const bench = group(land, i * 3.61, 0, -4.56);
+    for (const s of [-1, 1]) {
+      box(bench, wood, s * 0.93, 0.683, 0.09, 0.093, 0.31, 0.112);
+      box(bench, oak, s * 0.93, 0.846, 0.072, 0.124, 0.082, 0.471);
+      for (const h of [0.68, 0.89, 1.1])
+        ball(bench, "#6b3d28", s * 0.78, h, -0.09, 0.027);
+    }
     for (let j = 0; j < 3; j++) {
       box(bench, oak, 0, 0.49, j * 0.22, 2, 0.093, 0.201);
       box(bench, oak, 0, 0.68 + j * 0.21, -0.16, 2, 0.18, 0.11);
@@ -341,6 +384,8 @@ export function village() {
       box(bench, wood, j * 0.78, 0.28, 0.11, 0.126, 0.56, 0.57);
     for (const z of [-3.39, -8.91, 4.65]) {
       const g = group(land, i * (z === 4.65 ? 6.7 : 6), 0, z);
+      for (const y of [0.44, 2.44, 3.155])
+        tube(g, "#c8863f", 0, y, 0, y < 1 ? 0.173 : 0.246, 0.046);
       tube(g, "#584735", 0, 1.28, 0, 0.066, 2.56, 0.108);
       tube(g, "#584735", 0, 0.21, 0, 0.16, 0.42, 0.24);
       tube(g, "#584735", 0, 2.5, 0, 0.231, 0.15);
@@ -349,7 +394,7 @@ export function village() {
       ball(g, "#edaf43", 0, 3.49, 0, 0.084);
     }
     for (let j = 0; j < 2; j++) {
-      const rail = group(i < 0 && !j ? railFront : land, i * 3.81, 0, -2.93);
+      const rail = group(!j ? railFront : land, i * 3.81, 0, -2.93);
       if (j) {
         rail.position.x = i * 6.59;
         rail.position.z = 0;
@@ -362,6 +407,8 @@ export function village() {
         post.rotation.y = 0.156 * (rnd() - 0.5);
         const grain = pick(["#ce834b", "#dfa259", "#ebae65", "#cf9056"]);
         box(post, grain, 0, 0.457, 0, 0.301, 0.914, 0.15);
+        for (const h of [0.29, 0.702])
+          ball(post, "#8d5834", 0, h, 0.161, 0.037, 0.037, 0.012);
         ball(post, grain, 0, 0.904, 0, 0.15, 0.119, 0.074);
       }
       for (let y of [0.29, 0.702])
@@ -674,9 +721,32 @@ export function village() {
   for (const group of [paving, land, house, railFront])
     for (const o of group.children)
       if (o.isInstancedMesh) {
-        if (group !== paving) o.material = o.material.clone();
+        if (group !== paving)
+          o.material = new T.MeshStandardMaterial({ roughness: 0.78 });
         grain(o.material, group === paving ? 0 : 2);
       }
+  for (const b of [...land.children, ...house.children])
+    if (b.material === lights) {
+      // Keep the same material object for the contact-light pass.
+      lights.onBeforeCompile = (s) => {
+        s.vertexShader =
+          "varying vec2 pane;\n" +
+          s.vertexShader.replace(
+            "#include <begin_vertex>",
+            "#include <begin_vertex>\npane=uv;",
+          );
+        s.fragmentShader =
+          "varying vec2 pane;\n" +
+          s.fragmentShader.replace(
+            "#include <opaque_fragment>",
+            `
+     float shine=smoothstep(.86,.96,sin((pane.x-pane.y*.6)*12.));
+     outgoingLight=mix(outgoingLight,vec3(1.,.95,.76),.23*shine+.18*pane.y);
+     #include <opaque_fragment>`,
+          );
+      };
+      break;
+    }
   batch(flora);
   for (const part of flora.children)
     if (part.count > 1000) part.castShadow = false;

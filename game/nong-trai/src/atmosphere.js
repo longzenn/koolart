@@ -34,6 +34,15 @@ export function atmosphere() {
  float clouds=smoothstep(.49,.73,v+.17*cloud)*smoothstep(.035,.159,n.y);
  vec3 cloudColor=mix(mix(vec3(.98,.946,.9),vec3(.26,.341,.42),cloud),vec3(.061,.084,.177),night);
  col=mix(col,cloudColor,clouds*(.73-.4*night));
+ if(night>.025 && n.y>.03){
+   vec2 cell=n.xz/(1.+n.y)*197.;
+   vec2 tile=floor(cell);
+   float id=hash(tile);
+   vec2 center=.2+.6*vec2(hash(tile+41.),hash(tile+13.));
+   float pulse=.73+.27*sin(clock*1.8+id*600.);
+   float star=1.-smoothstep(.012,.145,length(fract(cell)-center));
+   col+=vec3(.8,.87,1.)*star*step(.955,id)*pulse*night*(1.-clouds)*(1.-cloud)*smoothstep(.03,.24,n.y);
+ }
  float d=distance(n,normalize(vec3(-.043,.3,-1.)));
  float light=max(glow,night)*(1.-cloud);
  vec3 tint=mix(vec3(1.,.428,.106),vec3(.45,.61,1.),night);

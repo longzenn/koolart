@@ -1,3 +1,4 @@
+import { grain } from "./materials.js";
 import {
   T,
   group,
@@ -236,7 +237,38 @@ function make(id) {
     }
   }
   if (id === 10) {
-    tube(g, milk, 0, 1.1, 0, 0.42, 2.2, 0.75, 14);
+    tube(g, milk, 0, 1.1, 0, 0.42, 2.2, 0.75, 32);
+    for (let j = 0; j < 7; j++) {
+      const r = 0.773 - j * 0.096;
+      tube(
+        g,
+        j % 2 ? "#c74e37" : "#ea7542",
+        0,
+        2.166 + j * 0.102,
+        0,
+        r - 0.101,
+        0.139,
+        r,
+        28,
+      );
+    }
+    for (let j = 0; j < 14; j++) {
+      const a = j * 0.448799;
+      const rail = group(g, 0.702 * Math.sin(a), 1.426, 0.702 * Math.cos(a));
+      rail.rotation.y = a;
+      box(rail, wood, 0, 0, 0, 0.038, 0.325, 0.046);
+      box(rail, oak, 0, 0.15, 0, 0.336, 0.063, 0.066);
+      box(rail, wood, 0, -0.165, -0.101, 0.331, 0.08, 0.308);
+      box(rail, oak, 0, -0.301, -0.115, 0.045, 0.344, 0.049).rotation.x = 0.63;
+    }
+    for (const side of [-1, 1]) {
+      box(g, wood, 0.354 * side, 0.994, 0.493, 0.243, 0.334, 0.144);
+      box(g, "#ffeec0", 0.354 * side, 0.994, 0.569, 0.176, 0.26, 0.022);
+      box(g, wood, 0.354 * side, 0.994, 0.588, 0.027, 0.262, 0.024);
+      box(g, wood, 0.354 * side, 0.994, 0.589, 0.178, 0.024, 0.023);
+    }
+    for (let k = -2; k <= 2; k++)
+      box(g, oak, k * 0.078, 0.444, 0.727, 0.068, 0.784, 0.016);
     tube(g, "#dc6041", 0, 2.49, 0, 0.062, 0.75, 0.756);
     box(g, wood, 0, 0.444, 0.67, 0.46, 0.87, 0.1);
     ball(g, gold, 0.115, 0.405, 0.734, 0.048);
@@ -247,6 +279,28 @@ function make(id) {
     motion = group(g, 0, 1.895, 0.817);
     for (let j = 0; j < 4; j++) {
       const arm = group(motion);
+      for (const s of [-1, 1])
+        box(
+          arm,
+          wood,
+          s * 0.165 + 0.04,
+          0.843,
+          0.041,
+          0.024,
+          1.018,
+          0.026,
+        ).rotation.z = -0.064 - s * 0.072;
+      for (let k = 0; k < 6; k++)
+        box(
+          arm,
+          oak,
+          k * 0.019,
+          0.39 + k * 0.18,
+          0.045,
+          0.231 + 0.032 * k,
+          0.021,
+          0.018,
+        );
       arm.rotation.z = (j * Math.PI) / 2;
       box(arm, wood, 0, 0.68, 0, 0.064, 1.32, 0.048);
       for (let k = 0; k < 5; k++)
@@ -276,6 +330,9 @@ function make(id) {
       [0.33, 1.17, -0.138],
     ]);
     for (let i of [-1, 1]) {
+      tube(g, milk, i * 0.32, 0.869, 0.229, 0.153, 0.021, 0.143, 22);
+      hoop(g, gold, i * 0.32, 1.002, 0.229, 0.104, 0.008);
+      hoop(g, rose, i * 0.438, 0.946, 0.229, 0.052, 0.013).rotation.x = 0;
       tube(g, rose, i * 0.32, 0.923, 0.229, 0.104, 0.155, 0.071);
       tube(g, wood, i * 0.32, 1.002, 0.229, 0.089, 0.011);
     }
@@ -283,6 +340,10 @@ function make(id) {
   if (id === 13) {
     for (let i of [-1, 1]) {
       post(i * 0.731, 0.57);
+      box(g, oak, i * 0.847, 0.758, 0.065, 0.079, 0.39, 0.102);
+      box(g, wood, i * 0.847, 0.936, 0.012, 0.105, 0.079, 0.511);
+      for (let j = 0; j < 3; j++)
+        ball(g, gold, i * 0.753, 0.732 + 0.195 * j, -0.137, 0.019);
       box(g, wood, i * 0.731, 0.84, -0.204, 0.116, 0.726, 0.096);
     }
     for (let j = 0; j < 3; j++) {
@@ -348,7 +409,12 @@ function make(id) {
     g.remove(motion);
     bake(motion, true);
   }
-  bake(g, true);
+  const shell = bake(g, false);
+  if (shell)
+    shell.material = grain(
+      new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }),
+      2,
+    );
   if (motion) {
     g.add(motion);
     motion.name = "motion";

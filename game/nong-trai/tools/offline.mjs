@@ -7,3 +7,9 @@ fs.writeFileSync(
   "art/local.js",
   "window.localGarden=" + JSON.stringify(contents),
 );
+
+fs.writeFileSync(
+  "art/atelier.js",
+  "window.atelierData=" +
+    JSON.stringify(fs.readFileSync("art/atelier.bin").toString("base64")),
+);

@@ -15,6 +15,7 @@ async function start() {
   await Promise.all(
     [
       "friends.glb",
+      "villagers.glb",
       "valley.glb",
       "surface.png",
       "meadow.png",

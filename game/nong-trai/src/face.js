@@ -5,6 +5,7 @@ export function expressions(mesh) {
   canvas.width = canvas.height = 512;
   const ctx = canvas.getContext("2d"),
     map = new T.CanvasTexture(canvas);
+
   map.colorSpace = T.SRGBColorSpace;
   const mat = (mesh.material = new T.MeshLambertMaterial({ map }));
   mat.emissiveMap = map;
@@ -40,6 +41,13 @@ export function expressions(mesh) {
             : blink > 0.26
               ? "half"
               : "open";
+    const size = mesh.userData.faceSize || 512;
+    if (size !== canvas.width) {
+      canvas.width = canvas.height = size;
+      ctx.scale(size / 512, size / 512);
+      map.dispose();
+      previous = "";
+    }
     if (previous === state) return;
     previous = state;
     map.needsUpdate = true;

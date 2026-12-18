@@ -1,5 +1,7 @@
 import { T, group, scene } from "./shapes.js";
 import { assets } from "./materials.js";
+import { waterSurface, rippleShader } from "./ripples.js";
+import { grain } from "./materials.js";
 export function valley(girl, arms) {
   const root = assets.valley;
   scene.add(root);
@@ -14,11 +16,16 @@ export function valley(girl, arms) {
   root.traverse((m) => {
     if (!m.isMesh) return;
     m.castShadow = m.receiveShadow = true;
-    m.material = new T.MeshLambertMaterial({
-      vertexColors: true,
-      side: T.DoubleSide,
-    });
+    m.material = grain(
+      new T.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.74,
+        side: T.DoubleSide,
+      }),
+      2,
+    );
   });
+  mill.traverse((o) => o.layers.enable(1));
   mill.position.set(14.49, 0.17, -3.92);
   mill.rotation.y = -0.78;
   mill.scale.setScalar(1.95);
@@ -43,11 +50,18 @@ export function valley(girl, arms) {
     ripples.push(r);
   }
   const mat = new T.ShaderMaterial({
-    uniforms: { time: { value: 0 }, night: { value: 0 }, wet: { value: 0 } },
+    uniforms: {
+      ...waterSurface,
+      time: { value: 0 },
+      night: { value: 0 },
+      wet: { value: 0 },
+    },
     vertexShader: `
  varying vec3 p;varying vec2 coord;
  void main(){coord=uv*2.-1.;p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fragmentShader: `varying vec3 p;varying vec2 coord;uniform float time,night,wet;
+    fragmentShader:
+      rippleShader +
+      `varying vec3 p;varying vec2 coord;uniform float time,night,wet;
  void main(){
  float a=sin(p.x*3.+p.z*5.+time*.85)*.05+sin(p.z*13.+time*1.76)*.026;
  float v=sin((p.z+a)*17.+time)*cos(2.*p.x+time*.43+sin(p.z*8.));
@@ -57,7 +71,7 @@ export function valley(girl, arms) {
  color+=vec3(.72,.85,.77)*(smoothstep(.89,1.,v)+.54*smoothstep(.96,.99,r));
  color*=.68+.32*smoothstep(.92,1.47,abs(p.x));
  color*=mix(vec3(1.),vec3(.093,.127,.26),night)*(1.-.26*wet);
- gl_FragColor=vec4(color,1.);
+ gl_FragColor=vec4(clearWater(p,color,time,wet,night),1.);
  #include <colorspace_fragment>
  }`,
   });
@@ -84,6 +98,7 @@ export function valley(girl, arms) {
     o.updateMatrix();
     pines.setMatrixAt(j, o.matrix);
   }
+  pines.layers.enable(1);
   extra.add(pines);
   fir.visible = false;
   const hills = new T.InstancedMesh(
@@ -99,6 +114,7 @@ export function valley(girl, arms) {
     hills.setMatrixAt(i, o.matrix);
     hills.setColorAt(i, new T.Color(i % 2 ? "#72ae80" : "#8fbd6b"));
   }
+  hills.layers.enable(1);
   scene.add(hills);
   return (t, night, rain, view, low) => {
     rotor.rotation.z = t * 0.48;

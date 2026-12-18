@@ -12,7 +12,11 @@ export function cloth(o) {
           ? 3
           : 0;
   if (!fabrics.has(type)) {
-    const mat = new T.MeshLambertMaterial({ vertexColors: true });
+    const mat = new T.MeshPhongMaterial({
+      vertexColors: true,
+      specular: type === 0 ? 0x241816 : 0x141111,
+      shininess: type === 0 ? 28 : 12,
+    });
     mat.customProgramCacheKey = () => "cloth" + type;
     mat.onBeforeCompile = (s) => {
       s.uniforms.fabric = { value: assets.fibres };
@@ -41,7 +45,8 @@ export function cloth(o) {
      outgoingLight+=.23*edge*diffuseColor.rgb;
     #endif
     outgoingLight*=amount;
-    outgoingLight+=vec3(.19,.11,.07)*edge;
+    vec3 rim=vec3(.29,.157,.085)*edge;
+    outgoingLight+=rim*(.3+.7*smoothstep(.04,.4,length(outgoingLight)));
     #include <opaque_fragment>
    `.replaceAll("TYPE", type),
         );
@@ -77,7 +82,15 @@ export function grain(mat, kind) {
     #elif KIND==2
      mottling=mix(.42*grain.g,.68*grain.r,step(.06,diffuseColor.r-diffuseColor.b));
     #endif
-    diffuseColor.rgb*=1.+mottling;`.replaceAll("KIND", kind),
+    diffuseColor.rgb*=1.+mottling;
+    #if KIND==2
+      float wood=smoothstep(.045,.23,diffuseColor.r-diffuseColor.b)*(1.-smoothstep(.55,.85,diffuseColor.g));
+      float grainY=materialPoint.y+.04*sin(5.*materialPoint.x+materialPoint.z)+.044*grain.g;
+      float fibre=sin(92.*grainY+grain.b*2.+sin(grainY*23.));
+      diffuseColor.rgb*=1.+wood*(.077*fibre+.07*grain.r);
+    #elif KIND==0
+      diffuseColor.rgb*=.86+.14*abs(vNormal.y)+.1*grain.b;
+    #endif`.replaceAll("KIND", kind),
       );
   };
   return mat;

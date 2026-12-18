@@ -1,4 +1,5 @@
 import { T, group, scene, bake } from "./shapes.js";
+import { grain } from "./materials.js";
 import { surface, sculpt, sweep } from "./sculpt.js";
 
 // Paint a small spray of petals once and share it across all flowering trees.
@@ -153,6 +154,22 @@ export function grove(rnd) {
     const m = sculpt(scene, palette[1], core);
     m.position.set(x, 0, z);
     m.scale.setScalar(size);
+    m.layers.enable(1);
+    for (let k = 0; k < 5; k++) {
+      const a = k * 1.257 + phase;
+      sweep(
+        o,
+        "#865537",
+        [
+          [0.13 * Math.cos(a), 0.61, 0.13 * Math.sin(a), 0.12],
+          [0.26 * Math.cos(a), 0.147, 0.26 * Math.sin(a), 0.137],
+          [0.57 * Math.cos(a), 0.06, 0.57 * Math.sin(a), 0.075],
+          [0.81 * Math.cos(a + 0.16), -0.02, 0.81 * Math.sin(a + 0.16), 0.014],
+        ],
+        9,
+        6,
+      );
+    }
     clusters.push(m);
     for (let j = 0; j < 575; j++) {
       const v = 0.105 + 0.799 * rnd(),
@@ -186,10 +203,29 @@ export function grove(rnd) {
       }
   }
   function finish() {
-    bake(bark);
+    const trunk = bake(bark);
+    trunk.material = grain(
+      new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.89 }),
+      2,
+    );
+    trunk.layers.enable(1);
     const wind = { value: 0 };
     const leaves = cards.map((list, i) => {
       const map = sprayMap(i, rnd);
+      const curved = new T.PlaneGeometry(1, 1, 3, 3),
+        p = curved.attributes.position;
+      for (let k = 0; k < p.count; k++) {
+        const x = p.getX(k),
+          y = p.getY(k);
+        p.setZ(
+          k,
+          0.125 -
+            0.36 * x * x -
+            0.185 * y * y +
+            0.029 * Math.sin(y * 8 + x * 3),
+        );
+      }
+      curved.computeVertexNormals();
       const material = new T.MeshLambertMaterial({
         map,
         transparent: true,
@@ -206,15 +242,12 @@ export function grove(rnd) {
             "#include <begin_vertex>",
             `#include <begin_vertex>
         float phase=wind*1.72+instanceMatrix[3].x*1.5+instanceMatrix[3].z;
+        transformed.z+=.051*cos(phase+position.y*3.2)*(.6-position.y);
         transformed.x+=(.055*sin(phase)+.024*sin(phase*2.34))*(.68-position.y);
         `,
           );
       };
-      const mesh = new T.InstancedMesh(
-          new T.PlaneGeometry(),
-          material,
-          list.length,
-        ),
+      const mesh = new T.InstancedMesh(curved, material, list.length),
         tmp = new T.Object3D();
       // Interleave trees so reducing the instance count thins every crown.
       for (let k = list.length - 1; k > 0; k--) {
@@ -234,6 +267,7 @@ export function grove(rnd) {
         mesh.setColorAt(k, new T.Color(color));
       });
       scene.add(mesh);
+      mesh.layers.enable(1);
       mesh.receiveShadow = true;
       mesh.renderOrder = 1 + i;
       return mesh;

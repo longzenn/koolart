@@ -1,4 +1,5 @@
 import { T, scene, group, bake, line } from "./shapes.js";
+import { waterSurface } from "./ripples.js";
 const finish = `
 #include <colorspace_fragment>
 }`;
@@ -54,7 +55,10 @@ export function water(land, paving, lawn) {
  float wave=pow(.5+.5*s,7.)*exp(-2.77*d);
  float reflection=pow(max(0.,cos(p.x*5.+sin(p.y*9.+t)*.5+small*.41)),6.)*.16;
  vec3 col=mix(vec3(.036,.342,.445),vec3(.087,.633,.749),.55+.242*small+.14*s);
- col+=.68*wave+reflection+vec3(.83,.91,.94)*foam;
+ float tile=abs(sin(a*18.))*abs(sin(21.*r));
+ col*=.86+.14*smoothstep(.02,.14,tile);
+ float flash=pow(max(0.,small),10.)*.44;
+ col+=flash+.68*wave+reflection+vec3(.83,.91,.94)*foam;
  col*=.83+.17*sin(2.*r);
  gl_FragColor=vec4(col*mix(vec3(1.),vec3(.17,.26,.44),night),1.);
  ` + finish,
@@ -125,7 +129,7 @@ export function water(land, paving, lawn) {
   });
   scene.add(patches);
   const roads = paving.children.map((m) => {
-    m.material = new T.MeshPhongMaterial({ shininess: 13 });
+    m.material = new T.MeshStandardMaterial({ roughness: 0.75 });
     return m.material;
   });
   const grass = new T.MeshPhongMaterial({
@@ -143,14 +147,19 @@ export function water(land, paving, lawn) {
     patches.visible = wet;
     for (const road of roads) {
       road.color.set(wet ? "#a9b4c2" : "#ffffff");
-      road.specular.set(wet ? "#beddee" : "#15120c");
+      road.roughness = wet ? 0.245 : 0.76;
     }
     grass.color.set(wet ? "#99b7b1" : "#ffffff");
     grass.specular.set(wet ? "#799bb2" : "#080706");
-    if (!wet) return;
+    waterSurface.reflected.value = reflection.texture;
+    waterSurface.mirrorUV.value = matrix;
+    const byWater = camera.position.z > 8 || camera.position.x < -6;
+    waterSurface.blendMirror.value = !slow && byWater ? 1 : 0;
+    if (!wet && !byWater) return;
     mat.uniforms.hasMap.value = slow ? 0 : 1;
-    if (slow || time - stamp < 0.22) return;
+    if (slow || time - stamp < (byWater ? 0.105 : 0.22)) return;
     stamp = time;
+    flip.setPosition(0, byWater ? 0.265 : 0.168, 0);
     mirror.matrixWorld
       .multiplyMatrices(flip, camera.matrixWorld)
       .multiply(right);

@@ -11,6 +11,8 @@ import {
   batch,
   bake,
 } from "./shapes.js";
+import { grain } from "./materials.js";
+import { blossom } from "./carpentry.js";
 import { apples } from "./trails.js";
 const { sin, cos, PI } = Math;
 const wood = "#9c502f",
@@ -140,7 +142,26 @@ export function countryside(shade) {
       2.29,
     ).rotation.z = -0.183 * sin(x * 0.59);
     for (const k of [-1, 1]) {
+      ball(west, wood, x - 13, h + 0.08, 4.9 + k * 0.886, 0.034, 0.011, 0.034);
       if (j % 5 === 0) {
+        for (let n = -1; n <= 1; n++)
+          tube(
+            west,
+            "#efc77d",
+            x - 13,
+            h + 0.758 + 0.043 * n,
+            4.9 + k * 1.047,
+            0.121,
+            0.036,
+          );
+        blossom(
+          west,
+          x - 13,
+          h + 0.606,
+          5.018 + k * 1.047,
+          0.143,
+          k > 0 ? red : cream,
+        );
         tube(west, wood, x - 13, h + 0.34, 4.9 + k * 1.047, 0.098, 1.04, 0.129);
         ball(west, honey, x - 13, h + 0.91, 4.9 + k * 1.047, 0.111);
       }
@@ -180,6 +201,19 @@ export function countryside(shade) {
         r * 0.085,
         r * 0.15,
       );
+    for (let j = 0; j < 12; j++) {
+      const a = j * 0.524;
+      ball(
+        west,
+        "#ffddb1",
+        x + r * 0.56 * sin(a),
+        r * 0.85,
+        z + r * 0.56 * cos(a),
+        0.056 * r,
+        0.066 * r,
+        0.229 * r,
+      ).rotation.y = a;
+    }
     ball(west, cream, x, r * 1.87, z, 0.24 * r, 0.074 * r, 0.24 * r);
   }
   border(west, -17, -3.45, 4.2, 5.9, 95);
@@ -238,6 +272,17 @@ export function countryside(shade) {
         ax = x + 1.51 * sin(a),
         az = z + 1.51 * cos(a),
         ay = 1.85 + 0.89 * rnd();
+      tube(south, wood, ax, ay + 0.195, az, 0.016, 0.132).rotation.z = 0.33;
+      rock(
+        south,
+        "#4e963c",
+        ax + 0.078,
+        ay + 0.21,
+        az + 0.041,
+        0.116,
+        0.041,
+        0.05,
+      ).rotation.z = 0.38;
       ball(south, j % 3 ? red : "#ed3134", ax, ay, az, 0.19, 0.192, 0.188);
       ball(south, cream, ax - 0.048, ay + 0.078, az + 0.154, 0.033);
       ball(
@@ -287,6 +332,19 @@ export function countryside(shade) {
       0.47,
     ).rotation.z = 0.28 * i;
   }
+  for (let j = -8; j <= 8; j++) {
+    const x = j * 0.179;
+    const y = 2.335 - 1.38 * Math.abs(x);
+    ball(tent, j % 2 ? cream : "#e35b53", x, y, 1.526, 0.109, 0.162, 0.049);
+    ball(tent, honey, x, y - 0.15, 1.533, 0.038);
+  }
+  for (const k of [-1, 1]) {
+    const lamp = group(tent, k * 1.757, 0, 1.62);
+    tube(lamp, wood, 0, 0.072, 0, 0.166, 0.113);
+    tube(lamp, "#ffcf68", 0, 0.289, 0, 0.132, 0.346);
+    tube(lamp, green, 0, 0.531, 0, 0.038, 0.16, 0.203);
+    hoop(lamp, wood, 0, 0.649, 0, 0.084, 0.015).rotation.x = 0;
+  }
   const back = new T.BufferGeometry();
   back.setAttribute(
     "position",
@@ -333,6 +391,18 @@ export function countryside(shade) {
       0.419 + j * 0.026,
       0.094,
     );
+  for (let j = 0; j < 23; j++) {
+    const a = j * 0.27318;
+    tube(
+      basket,
+      oak,
+      0.474 * sin(a),
+      0.153,
+      0.474 * cos(a),
+      0.016,
+      0.39,
+    ).rotation.set(0.236 * cos(a), 0, -0.236 * sin(a));
+  }
   hoop(basket, wood, 0, 0.327, 0, 0.484, 0.041).rotation.x = 0;
   for (let j = -1; j <= 1; j++)
     ball(basket, j ? red : honey, j * 0.25, 0.46, 0.09, 0.164);
@@ -379,7 +449,14 @@ export function countryside(shade) {
     patches.setMatrixAt(j, stamp.matrix);
   });
   scene.add(patches);
-  for (const zone of [west, east, south]) batch(zone);
+  const finish = grain(new T.MeshStandardMaterial({ roughness: 0.79 }), 2);
+  for (const zone of [west, east, south]) {
+    batch(zone);
+    for (const item of zone.children) {
+      item.material = finish;
+      item.layers.enable(1);
+    }
+  }
   return (x, z, view, slow) => {
     west.visible = x < 1 || [11, 13].includes(view);
     east.visible = x > -2 || view === 9;

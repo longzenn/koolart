@@ -1,122 +1,142 @@
-import {
-  T,
-  scene,
-  group,
-  tube,
-  ball,
-  box,
-  hoop,
-  bake,
-  line,
-} from "./shapes.js";
+import { T, scene, group } from "./shapes.js";
+import { assets } from "./materials.js";
 import { people, schedule } from "./homestead.js";
-const cream = "#fff0d1",
-  brown = "#693223",
-  gold = "#ffc536",
-  red = "#e03b3c";
+import { surface } from "./sculpt.js";
+const head = surface(28, 42, (a, t) => {
+  const v = -Math.cos(t * Math.PI),
+    r = Math.sin(t * Math.PI);
+  return [
+    0.463 * r * Math.sin(a) * (1 + 0.055 * Math.exp(-((v + 0.32) ** 2) / 0.08)),
+    v * 0.422,
+    0.064 + 0.416 * r * Math.cos(a),
+  ];
+});
+const { position, uv } = head.attributes;
+for (let i = 0; i < position.count; i++)
+  uv.setXY(
+    i,
+    position.getZ(i) < 0 ? 0.01 : 0.5 + position.getX(i),
+    0.5 + position.getY(i),
+  );
+function portrait(i) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext("2d"),
+    tex = new T.CanvasTexture(canvas);
+  tex.colorSpace = T.SRGBColorSpace;
+  const mat = new T.MeshLambertMaterial({ map: tex });
+  function oval(x, y, w, h, c) {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.ellipse(x, y, w, h, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  function ink(d, w, c = "#512536") {
+    ctx.lineCap = "round";
+    ctx.lineWidth = w;
+    ctx.strokeStyle = c;
+    ctx.stroke(new Path2D(d));
+  }
+  let state = -1;
+  function paint(s) {
+    if (state === s) return;
+    state = s;
+    const skin = ctx.createRadialGradient(252, 230, 85, 256, 248, 238);
+    skin.addColorStop(0, i === 1 ? "#ffc98d" : "#ffe5c8");
+    skin.addColorStop(1, i === 1 ? "#d78357" : "#ffb89e");
+    ctx.fillStyle = skin;
+    ctx.fillRect(0, 0, 512, 512);
+    for (const dir of [-1, 1]) {
+      ctx.save();
+      ctx.translate(256, 247);
+      ctx.scale(dir, 1);
+      const blush = ctx.createRadialGradient(132, 50, 2, 132, 50, 56);
+      blush.addColorStop(0, "#ff6a82bc");
+      blush.addColorStop(1, "#fa626500");
+      oval(132, 50, 58, 38, blush);
+      for (let j = 0; j < 3; j++)
+        oval(117 + j * 11, 45 + (j % 2) * 7, 2, 2.5, "#c76855");
+      ink(
+        i === 1 ? "M60 -37 Q89 -57 115 -42" : "M60 -50 Q86 -65 111 -49",
+        i === 1 ? 11 : 6,
+        i === 0 ? "#a78476" : people[i][7],
+      );
+      ctx.translate(89, 2);
+      if (s === 1 || s === 2)
+        ink(s === 1 ? "M-26 0Q0 13 26 0" : "M-26 6Q0 -26 26 6", 8);
+      else {
+        const r = [24, 23, 29, 25, 34][i];
+        oval(0, 0, r + 3, r * 1.21, "#fffaf1");
+        oval(-3, 0, r, r * 1.22, "#48222b");
+        oval(
+          -3,
+          4,
+          r * 0.83,
+          r * 0.94,
+          ["#ab6c39", "#99502d", "#548866", "#4b78ad", "#ae4e28"][i],
+        );
+        oval(-3, -4, r * 0.64, r * 0.86, "#3b1920");
+        oval(-dir * 10, -12, 8, 9, "#fff");
+        oval(dir * 8, 11, 4, 4, "#fff3ce");
+        if (i % 2 === 0) ink("M-24 -16 Q-3 -40 23 -23 Q29 -20 35 -29", 6);
+      }
+      ctx.restore();
+    }
+    oval(256, 280, 7, 4, "#ea9f82");
+    ctx.save();
+    ctx.translate(256, i === 1 ? 326 : 309);
+    if (s === 2) {
+      oval(0, 5, 24, 16, "#80373b");
+      oval(0, 12, 15, 7, "#ff98a4");
+    } else ink("M-24 0 Q0 26 24 0", 6, "#883f37");
+    ctx.restore();
+    tex.needsUpdate = true;
+  }
+  paint(0);
+  return { mat, paint };
+}
+const tailoring = new T.MeshPhongMaterial({
+  vertexColors: true,
+  shininess: 19,
+  specular: 0x241818,
+});
 function character(i) {
-  const [, , , , , , color, hair] = people[i],
-    skin = i === 1 ? "#e29e68" : "#ffcca5";
   const g = group(scene),
     o = group(g),
-    f = i % 2 === 0;
-  const feet = [];
-  for (const k of [-1, 1]) {
-    const leg = group(g, k * 0.132, 0.409, 0);
-    tube(leg, f ? cream : "#554257", 0, -0.167, 0, 0.086, 0.315);
-    ball(leg, brown, 0, -0.316, 0.042, 0.116, 0.094, 0.167);
-    bake(leg);
-    feet.push(leg);
+    feet = [],
+    arms = [],
+    face = portrait(i);
+  function part(key, parent, x, y) {
+    const m = assets.villagers.getObjectByName("V" + i + key);
+    m.material = tailoring;
+    m.castShadow = m.receiveShadow = true;
+    m.position.set(x, y, 0);
+    parent.add(m);
+    return m;
   }
-  tube(o, color, 0, 0.67, 0, 0.224, 0.576, f ? 0.379 : 0.292, 18);
-  ball(o, color, 0, 0.903, 0, 0.251, 0.144, 0.194);
-  if (i === 0 || i === 2 || i === 1) {
-    ball(o, i === 1 ? "#9b502b" : cream, 0, 0.622, 0.212, 0.213, 0.288, 0.104);
-    box(o, color, 0, 0.572, 0.311, 0.226, 0.122, 0.032);
+  part("Body", o, 0, 0);
+  const smile = new T.Mesh(head, face.mat);
+  smile.position.y = 1.323;
+  o.add(smile);
+  for (const side of [-1, 1]) {
+    const suffix = side < 0 ? "L" : "R";
+    feet.push(part("Foot" + suffix, g, 0.132 * side, 0.409));
+    arms.push(part("Arm" + suffix, o, 0.265 * side, 0.916));
   }
-  for (const k of [-1, 1]) {
-    ball(o, color, k * 0.29, 0.81, 0, 0.125, 0.196, 0.139).rotation.z =
-      0.51 * k;
-    ball(o, skin, k * 0.375, 0.65, 0.044, 0.094, 0.132, 0.103);
-    ball(o, cream, k * 0.095, 0.942, 0.196, 0.11, 0.075, 0.056);
-  }
-  ball(o, red, 0, 0.92, 0.254, 0.047);
-  ball(o, hair, 0, 1.407, -0.079, 0.507, 0.491, 0.443);
-  ball(o, skin, 0, 1.323, 0.066, 0.461, 0.415, 0.411);
-  for (const k of [-1, 1]) {
-    ball(o, skin, k * 0.444, 1.279, 0, 0.091, 0.121, 0.082);
-    ball(o, hair, k * 0.216, 1.651, 0.235, 0.276, 0.136, 0.15).rotation.z =
-      k * -0.43;
-    ball(o, brown, k * 0.188, 1.342, 0.447, 0.04, 0.065, 0.031);
-    ball(o, "white", k * 0.188 + 0.012, 1.367, 0.473, 0.013);
-    ball(o, "#f48b7e", k * 0.251, 1.232, 0.407, 0.069, 0.033, 0.02);
-    if (i === 0)
-      hoop(o, "#8a5239", k * 0.178, 1.337, 0.474, 0.131, 0.012).rotation.x = 0;
-    if (i === 4) ball(o, hair, k * 0.428, 1.511, -0.073, 0.203, 0.208, 0.198);
-    if (i === 1)
-      ball(o, hair, k * 0.084, 1.214, 0.481, 0.109, 0.039, 0.031).rotation.z =
-        -k * 0.27;
-  }
-  line(o, brown, 0.012, [
-    [-0.065, 1.218, 0.464],
-    [0, 1.186, 0.47],
-    [0.065, 1.218, 0.464],
-  ]);
-  if (i === 0) {
-    ball(o, hair, 0, 1.855, -0.084, 0.235, 0.217, 0.222);
-    box(o, brown, 0, 1.355, 0.474, 0.095, 0.021, 0.02);
-  }
-  if (i === 1 || i === 3) {
-    ball(o, color, 0, 1.776, 0, 0.516, 0.191, 0.474);
-    ball(
-      o,
-      i === 3 ? "#26427a" : "#b37740",
-      0,
-      1.691,
-      0.276,
-      0.518,
-      0.051,
-      0.385,
-    );
-    ball(o, gold, 0, 1.799, 0.461, 0.066, 0.058, 0.029);
-    if (i === 3) {
-      box(o, "#a2522a", 0.29, 0.565, 0.232, 0.346, 0.294, 0.184);
-      box(o, cream, 0.29, 0.613, 0.33, 0.246, 0.141, 0.021);
-      line(o, brown, 0.041, [
-        [-0.271, 0.97, 0.101],
-        [0, 0.797, 0.28],
-        [0.252, 0.67, 0.332],
-      ]);
-    }
-  }
-  if (i === 2 || i === 4) {
-    if (i === 2) ball(o, hair, 0, 1.169, -0.297, 0.482, 0.451, 0.253);
-    for (let j = 0; j < 5; j++)
-      ball(
-        o,
-        i === 4 ? red : cream,
-        0.34 + 0.089 * Math.sin(1.257 * j),
-        1.655 + 0.09 * Math.cos(1.257 * j),
-        0.369,
-        0.073,
-      );
-    ball(o, gold, 0.34, 1.655, 0.434, 0.061);
-  }
-  bake(o);
   const shadow = new T.Mesh(
-    new T.CircleGeometry(0.4, 24),
+    new T.CircleGeometry(0.44, 32),
     new T.MeshBasicMaterial({
-      color: "#45231d",
+      color: 0x512923,
       transparent: true,
-      opacity: 0.24,
+      opacity: 0.21,
       depthWrite: false,
     }),
   );
-  shadow.position.y = 0.087;
   shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = 0.022;
   g.add(shadow);
-  g.scale.setScalar([0.94, 1.14, 1, 0.99, 0.8][i]);
-  return { g, o, feet };
+  g.scale.setScalar([0.94, 1.12, 1, 0.99, 0.81][i]);
+  return { g, o, feet, arms, paint: face.paint };
 }
 export function neighbors() {
   const cast = people.map((_, i) => character(i)),
@@ -141,9 +161,11 @@ export function neighbors() {
       );
     },
     update(t, hour, view, editing) {
-      cast.forEach(({ g, o, feet }, i) => {
-        const shift = schedule(i, hour);
-        g.visible = !editing && shift !== 2 && ![3, 4].includes(view);
+      cast.forEach(({ g, o, feet, arms, paint }, i) => {
+        const photo = view === 16;
+        const shift = photo ? 0 : schedule(i, hour);
+        g.visible =
+          !editing && view !== 17 && shift !== 2 && ![3, 4].includes(view);
         if (!g.visible) return;
         const walk = shift === 1,
           u = t * 0.43 + i * 1.27,
@@ -160,6 +182,27 @@ export function neighbors() {
           ? 0.052 * Math.abs(Math.sin(t * 6))
           : 0.012 * Math.sin(t * 2 + i);
         o.rotation.z = 0.028 * Math.sin(u * 3);
+        if (photo) {
+          const col = [0, -2, 1, 2, -1][i];
+          g.position.set(col * 1.26, 0.069, -1.78 - 0.08 * col * col);
+          g.rotation.y = -0.115 * col;
+        }
+        const wave = photo || (!walk && Math.sin(u * 0.87) > 0.91);
+        const smiling = wave && Math.sin(2 * t + i) > 0.32;
+        paint(smiling ? 2 : Math.sin(2.3 * t + i * 2) > 0.991 ? 1 : 0);
+        arms.forEach((arm, j) => {
+          const hi = wave && j === i % 2;
+          arm.rotation.z =
+            (j ? 1 : -1) *
+            (hi
+              ? 1.37 + 0.19 * Math.sin(5 * t + i)
+              : 0.085 + 0.05 * Math.sin(u * 4));
+          arm.rotation.x = hi
+            ? -0.46
+            : walk
+              ? -0.53 * Math.sin(t * 6 + j * Math.PI)
+              : -0.18;
+        });
         feet.forEach(
           (leg, j) =>
             (leg.rotation.x = walk ? 0.56 * Math.sin(t * 6 + j * Math.PI) : 0),

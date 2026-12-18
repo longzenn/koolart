@@ -1,3 +1,5 @@
+import { meadow } from "./meadow.js";
+import { atelier } from "./atelier.js";
 import { ground, places } from "./trails.js";
 import { countryside } from "./countryside.js";
 import { festivals } from "./festivals.js";
@@ -45,6 +47,7 @@ export function world(canvas, s, select, save, notify, meet) {
   scene.background = new T.Color();
   scene.fog = new T.Fog(0xffffff, 16, 54);
   const cast = actors(),
+    dress = atelier(cast, notify),
     { girl, pet, move, gesture, celebrate } = cast,
     {
       lawn,
@@ -159,7 +162,10 @@ export function world(canvas, s, select, save, notify, meet) {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 64, 64);
   const shade = new T.CanvasTexture(c);
+  for (const group of [flora, paving, extras])
+    group.traverse((o) => o.layers.enable(3));
   const trails = countryside(shade);
+  const grasses = meadow();
   const fire = document.createElement("canvas");
   fire.width = fire.height = 64;
   const pen = fire.getContext("2d"),
@@ -520,6 +526,18 @@ export function world(canvas, s, select, save, notify, meet) {
       camera.position.set(-6.19, 2.42 * front, 31.75);
       camera.lookAt(-7.24, 1.68, 23.53);
     }
+    const groupDist = Math.max(
+      3.78,
+      4.13 / (camera.aspect * Math.tan((camera.fov * Math.PI) / 360)),
+    );
+    if (view === 16) {
+      camera.position.set(0, 1.85, -1.78 + groupDist);
+      camera.lookAt(0, 1.13, -1.78);
+    }
+    if (view === 17) {
+      camera.position.set(-4.5, 3.64, -7.81 + 7.2 * front);
+      camera.lookAt(-6.45, 2.98, -8.2);
+    }
     if (view === 15) {
       camera.position.set(3.95, 2.91 * front, 31.46);
       camera.lookAt(6.62, 1.37, 24.76);
@@ -535,28 +553,38 @@ export function world(canvas, s, select, save, notify, meet) {
       );
       camera.lookAt(x, 1.18, 6.41);
     }
-    if (camera.near !== 0.12 && !editor.active && view !== 3 && view !== 4) {
+    if (
+      view !== 17 &&
+      camera.near !== 0.12 &&
+      !editor.active &&
+      view !== 3 &&
+      view !== 4
+    ) {
       camera.near = 0.12;
       camera.updateProjectionMatrix();
     }
     editor.frame(t, dark);
     if (!editor.active) {
       const distance =
-        view === 10 || view === 12
-          ? 3.4 * front
-          : view >= 8
-            ? 10 * front
-            : view >= 6
-              ? yardDistance
-              : view === 1
-                ? 10
-                : view === 2
-                  ? 3.57 * girl.scale.x * Math.max(1, 0.91 / camera.aspect)
-                  : view === 3
-                    ? 3.34 * Math.max(1, 0.83 / camera.aspect)
-                    : view === 4
-                      ? 3.46 * Math.max(1, 0.87 / camera.aspect)
-                      : offset.length() + 1.55;
+        view === 16
+          ? groupDist
+          : view === 17
+            ? 7.5 * front
+            : view === 10 || view === 12
+              ? 3.4 * front
+              : view >= 8
+                ? 10 * front
+                : view >= 6
+                  ? yardDistance
+                  : view === 1
+                    ? 10
+                    : view === 2
+                      ? 3.57 * girl.scale.x * Math.max(1, 0.91 / camera.aspect)
+                      : view === 3
+                        ? 3.34 * Math.max(1, 0.83 / camera.aspect)
+                        : view === 4
+                          ? 3.46 * Math.max(1, 0.87 / camera.aspect)
+                          : offset.length() + 1.55;
       focusDepth = control.apply(
         distance,
         girl,
@@ -575,7 +603,13 @@ export function world(canvas, s, select, save, notify, meet) {
         );
       } else girl.rotation.y = view === 2 ? 0 : heading;
     }
-    camera.layers.set(editor.painting ? 2 : 0);
+    if (view === 17) {
+      const target = new T.Vector3(-6.45, 2.98, -8.2);
+      camera.near = Math.max(0.12, camera.position.distanceTo(target) - 2.57);
+      camera.updateProjectionMatrix();
+    }
+    camera.layers.set(editor.painting || view === 17 ? 2 : 0);
+    if (view === 17) camera.layers.enable(3);
     house.visible =
       editor.active ||
       view === 1 ||
@@ -673,18 +707,20 @@ export function world(canvas, s, select, save, notify, meet) {
       attr.needsUpdate = true;
     }
     trails(girl.position.x, girl.position.z, view, slow);
+    grasses(camera, t, season, !extras.visible);
     valleyFrame(t, dark, wet, view, slow);
     animateWater(t, wet, dark, renderer, camera, slow);
     jets.rotation.y = 0.017 * Math.sin(t * 3);
     jets.scale.y = 1 + 0.019 * Math.sin(t * 4);
 
     update(t, now, c.weather, target, slow);
-    field.visible = view !== 3;
-    railFront.visible = view !== 3;
+    field.visible = view !== 3 && view !== 16;
+    railFront.visible = view !== 3 && view !== 16;
     girl.visible = pet.visible =
       view === 10 || view === 12 || (view !== 1 && view < 6);
     ring.visible = !view && !editor.active;
-    draw(portrait && !!view, focusDepth, !slow && preset === 3);
+    dress(s.pref.characters, slow, view, camera, preset);
+    draw(portrait && !!view, focusDepth, !slow && preset === 3, gold, mist, t);
   }
   function screen(k) {
     const { x, z } = tiles[k],
@@ -720,7 +756,7 @@ export function world(canvas, s, select, save, notify, meet) {
     document.querySelector("#angle").value = i || 5;
     document.querySelector("#pose").value = 0;
     document.querySelector("#pose").hidden = [
-      1, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+      1, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
     ].includes(i);
     if (!view) heading = girl.rotation.y;
     view = i;
@@ -765,7 +801,8 @@ export function world(canvas, s, select, save, notify, meet) {
           );
         try {
           if (boost > original) renderer.setPixelRatio(boost);
-          draw(portrait, focusDepth, !slow && preset === 3);
+          dress(s.pref.characters, slow, view, camera, preset);
+          draw(portrait, focusDepth, !slow && preset === 3, gold, mist, t);
           optics.export(canvas, resolve);
         } finally {
           if (boost > original) renderer.setPixelRatio(original);

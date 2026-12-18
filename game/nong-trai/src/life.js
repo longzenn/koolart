@@ -111,7 +111,8 @@ export function life(shade) {
     if (wasWet && !wet) dried = t;
     wasWet = wet;
     flock.forEach(({ root, wings, bee }, i) => {
-      root.visible = !winter && !wet && dark < 0.64 && (!low || i % 2 === 0);
+      root.visible =
+        view !== 16 && !winter && !wet && dark < 0.64 && (!low || i % 2 === 0);
       if (!root.visible) return;
       const a = t * (bee ? 1.55 : 0.74) + i * 2.3;
       let x = (i % 2 ? -1 : 1) * (3.68 + 1.94 * cos(a)),

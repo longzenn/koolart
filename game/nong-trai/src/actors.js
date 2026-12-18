@@ -58,9 +58,18 @@ export function actors() {
     const sitting = seatTime >= 0;
     idle = dx || dz || elapsed < 1.2 || nap || sitting ? 0 : idle + dt;
     const cycle =
-      pose === 1 ? 5.3 : pose === 2 ? 21.5 : pose === 3 ? 27 : idle % 34;
+      pose === 1
+        ? 5.3
+        : pose === 2
+          ? 21.5
+          : pose === 3
+            ? 27
+            : pose === 6
+              ? 1
+              : idle % 34;
     const pulse = (start, len) =>
       Math.sin(Math.PI * T.MathUtils.clamp((cycle - start) / len, 0, 1)) ** 2;
+    const wave = pose === 6;
     const adjust = pulse(4, 2.6),
       yawn = pulse(11, 3.2),
       stretch = pulse(20, 3);
@@ -92,6 +101,7 @@ export function actors() {
     body.rotation.z = 0.043 * stride * Math.sin(phase);
     head.rotation.z = 0.032 * Math.sin(t * 2);
     head.rotation.x = -0.146 + 0.028 * Math.sin(t * 2.5);
+    if (wave) head.rotation.z -= 0.08;
     head.rotation.z += 0.15 * (adjust - stretch);
     head.rotation.x -= 0.14 * (stretch + yawn);
     elapsed += dt;
@@ -123,6 +133,13 @@ export function actors() {
       shoulder.rotation.x -= 0.43 * stretch + 0.75 * tip + yawn * 1.15;
       elbow.rotation.x -= 1.38 * tip + 1.28 * yawn;
       elbow.rotation.z -= side * (0.8 * yawn + 0.76 * tip);
+      if (wave && j === 0) {
+        shoulder.rotation.z = -1.52;
+        shoulder.rotation.x = -0.45;
+        elbow.rotation.z = -0.96 - 0.21 * Math.sin(t * 5);
+        elbow.rotation.x = -0.63;
+        wrist.rotation.z = -0.32 + 0.36 * Math.sin(t * 5 - 0.45);
+      }
       if (sitting) {
         f.position.z = 0.224;
         f.rotation.x = -0.94 + 0.19 * Math.sin(3 * t + j * Math.PI);

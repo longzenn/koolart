@@ -37,6 +37,13 @@ export function valley() {
   for (let j = -14; j <= 14; j++) {
     let z = j * 0.32,
       h = 0.15 + 0.62 * cos(z * 0.34);
+    for (const s of [-1, 1]) {
+      ball(bridge, wood, 0.933 * s, h + 0.092, 17 + z, 0.037, 0.021, 0.037);
+      if (j % 4 === 0) {
+        tube(bridge, "#f9b653", s * 1.094, h + 0.551, 17 + z, 0.082, 0.055);
+        ball(bridge, cream, s * 1.094, h + 0.613, 17 + z, 0.063);
+      }
+    }
     box(
       bridge,
       j % 2 ? "#d89354" : "#e5a566",

@@ -137,6 +137,7 @@ export function lens(renderer, camera, optics) {
     grade: { value: 0 },
     exposure: { value: 1 },
     cinema: { value: 0 },
+    haze: { value: new T.Vector3() },
   };
   post.add(
     new T.Mesh(
@@ -145,7 +146,7 @@ export function lens(renderer, camera, optics) {
         uniforms,
         vertexShader:
           "varying vec2 p; void main(){p=uv;gl_Position=vec4(position.xy,0.,1.);}",
-        fragmentShader: `varying vec2 p; uniform sampler2D picture, depth; uniform vec2 pixel,range; uniform float focus,exposure,grade,cinema;uniform vec2 meter;
+        fragmentShader: `varying vec2 p; uniform sampler2D picture, depth; uniform vec2 pixel,range; uniform float focus,exposure,grade,cinema;uniform vec2 meter;uniform vec3 haze;
  void main(){
  float z=texture2D(depth,p).x;
  float d=range.x*range.y/(range.y-z*(range.y-range.x));
@@ -162,6 +163,16 @@ export function lens(renderer, camera, optics) {
  float a=float(i)*2.4;vec2 offset=vec2(cos(a),sin(a))*pixel*(float(i)+1.);
  glow+=max(texture2D(picture,p+offset).rgb-.69,0.);
  }
+ // Integrate stratified mist along each visible sight line.
+ float beam=0.;
+ for(int j=0;j<7;j++){
+   float zEye=min(d,26.)*(float(j)+.5)/7.;
+   float field=(p.x+.39*p.y)*zEye*.58+haze.z*.057;
+   beam+=.48+.32*sin(field*2.1)+.18*sin(field*4.6);
+ }
+ float scatter=clamp(.021*beam*(1.-exp(-d*.08)),0.,.18);
+ c=mix(c,vec3(.69,.76,.84),scatter*haze.y);
+ c+=vec3(1.,.56,.19)*haze.x*scatter;
  c=(c+.083*glow)*(1.045-.34*dot(p-.5,p-.5));
  }
  c*=exposure;
@@ -174,7 +185,8 @@ export function lens(renderer, camera, optics) {
       }),
     ),
   );
-  return (enabled, focus, cinema) => {
+  return (enabled, focus, cinema, gold, mist, t) => {
+    uniforms.haze.value.set(gold, +mist, t);
     uniforms.grade.value = optics.tone;
     uniforms.exposure.value = optics.exposure;
     uniforms.cinema.value = +cinema;

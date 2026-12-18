@@ -306,6 +306,9 @@ export function festivals(lawn, flora) {
       s.fragmentShader.replace(
         "#include <map_fragment>",
         `#include <map_fragment>
+  vec2 earth=vMapUv*4.;
+  vec3 under=texture2D(map,earth).rgb;
+  diffuseColor.rgb*=.84+under*.46;
   vec3 m=diffuseColor.rgb;
   if(season==1.)diffuseColor.rgb=m*vec3(.85,1.08,1.12);
   if(season==2.)diffuseColor.rgb=vec3(m.g*1.41,m.g*.8,m.r*.46);
