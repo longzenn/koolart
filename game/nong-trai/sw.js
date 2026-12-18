@@ -1,10 +1,12 @@
 const prefix = "banhmi-" + self.registration.scope + "-";
-const version = prefix + "5.1.0";
+const version = prefix + "6.0.0";
 const files = [
   "./",
   "./index.html",
   "./game.js",
   "./art/friends.glb",
+  "./art/villagers.glb",
+  "./art/atelier.bin",
   "./art/valley.glb",
   "./art/surface.png",
   "./art/meadow.png",

@@ -1,5 +1,41 @@
 # Vườn của Bánh Mì
 
+## Phiên bản 6.0 · Những người bạn trong làng
+
+Giải nén và mở index.html trên máy tính. Để cập nhật trang đang chơi, đóng các thẻ game, thay toàn bộ bộ tệp tại đúng địa chỉ cũ, kể cả art, fonts, game.js và sw.js. Mở lại khi có mạng để cập nhật bộ nhớ đệm. Giữ nguyên dữ liệu trang, trình duyệt và thiết bị. Tiến trình vẫn lưu cục bộ theo địa chỉ web. Mở tệp trực tiếp trên máy có thể tạo vườn riêng.
+
+Trong Máy ảnh, chọn Bạn trong làng để cả năm người cùng chụp ảnh, kể cả ngoài giờ sinh hoạt. Quay lại vườn để họ tiếp tục lịch thường ngày. Chọn Nhà hoa để chụp mặt tiền. Thử góc Hồ sen lúc hoàng hôn và bật chất lượng cao trong Cài đặt để xem phản chiếu. Khi tốc độ khung hình giảm, game tự giảm chi tiết và bóng. Các cụm cỏ được tạo gần máy ảnh và thu hồi khi đi xa.
+
+Năm cư dân có mô hình Blender, biểu cảm và chuyển động dựng trong Three.js. Cảnh quan kết hợp mô hình GLB và hình học sinh bằng mã. Không cần cài Blender để chơi. Các hiệu ứng ánh sáng trong sương và khúc xạ được mô phỏng trong trình duyệt.
+
+### Dành cho người sửa mã
+
+Dùng Node.js và npm install trong thư mục này. Chạy npm test để kiểm tra, npm run build để đóng gói game.js. Chỉ khi chỉnh mô hình năm cư dân mới cần Blender 4.3 và hai lệnh sau.
+
+```sh
+blender -b --python-exit-code 1 -P tools/villagers.py
+node tools/offline.mjs
+```
+
+Khi phát hành bản khác, đổi số bộ nhớ đệm trong sw.js. Ghi chú bên dưới là lịch sử dự án.
+
+## Phiên bản 5.2 · Bánh Mì và Pate
+
+Giải nén toàn bộ. Trên máy tính mở index.html. Nếu đã chơi trên web, chép toàn bộ thư mục lên đúng địa chỉ cũ, gồm cả art và fonts. Đóng các thẻ game rồi mở lại khi có mạng. Không xóa dữ liệu trình duyệt. Bản này vẫn lưu riêng trên từng máy. Các ghi chú cập nhật ở phiên bản cũ phía dưới chỉ để tham khảo.
+
+Vào Cài đặt → Chi tiết nhân vật. Mặc định Tự động, tăng chi tiết khi đến gần và giảm tải khi tốc độ khung hình thấp. Chế độ Đầy đủ giữ mô hình Blender cả lúc đi bộ, có thể làm máy nóng hoặc giật. Nếu máy yếu, chọn Tiết kiệm. Thử Máy ảnh → Cận cảnh → Vẫy chào, sau đó nhấn Mờ nền.
+
+Game chạy Three.js. Không cần cài Blender hay Unreal. Tệp art/atelier.bin chứa hình học và đường trục lông từ Blender. art/atelier.js chứa cùng dữ liệu để mở trực tiếp trên máy tính. Cả hai đều cần giữ trong gói phát hành. Khi chơi qua web, trình duyệt chỉ cần tải bản nhị phân. Nếu thư mục art bị thiếu tệp mới, game vẫn dùng được mô hình cũ, nhưng tính năng lưu ngoại tuyến của bản cập nhật có thể không hoàn tất.
+
+Để dựng lại dữ liệu nhân vật từ bản Blender riêng, dùng Blender 4.3 với lệnh bên dưới từ thư mục dự án. Nếu chỉ chỉnh giao diện hoặc gameplay thì không cần làm bước này.
+
+```sh
+blender -b BanhMi.blend --python-exit-code 1 -P tools/atelier.py
+node tools/offline.mjs
+```
+
+Sau khi cài gói npm, dùng npm test để kiểm tra và npm run build để đóng gói mã nguồn vào game.js.
+
 ## Phiên bản 5.1 · Bánh Mì đi chơi xa
 
 Khi nâng cấp từ 5.0 hoặc 5.0.1, đóng các thẻ đang chơi, giải nén và chép đầy đủ bản mới vào thư mục web cũ, gồm cả thư mục art. Giữ nguyên địa chỉ truy cập và dữ liệu trang. Mở lại khi có mạng để tải phiên bản mới. Không cần cài các phiên bản trước. Trên máy tính có thể mở trực tiếp index.html sau khi giải nén.
