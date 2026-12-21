@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#101213"><link rel="apple-touch-icon" href="./icon-192.png"><title>X-M1 Studio 3.1 | Provia</title>
+<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#101213"><link rel="apple-touch-icon" href="./icon-192.png"><title>X-M1 Studio 3.1.1 | Provia</title>
 <style>
 *{box-sizing:border-box} [hidden]{display:none!important}
 body{margin:auto;padding:0 4vw;max-width:1680px;background:#101213;color:#eceeea;font:14px/1.5 system-ui;--gold:#ffbc64;--line:#34373a;color-scheme:dark}
@@ -217,10 +217,10 @@ footer{padding:5px 0;font-size:11px}
 #library small{overflow-wrap:anywhere}
 @media(max-width:500px){#library{padding:10px}#library button{padding:7px 6px}}
 #profileBar{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;margin:8px 0}
- #profileBar label{font-size:12px}#profileBar select,#ncQuick{font-size:11px;padding:6px 5px;margin-left:4px}
- #ncQuick{color:var(--gold);margin:0}#profileInfo{font-size:11px;line-height:1.4;flex-basis:100%}
+ #profileBar label{font-size:12px}#profileBar select{font-size:11px;padding:6px 5px;margin-left:4px}
+ #profileInfo{font-size:11px;line-height:1.4;flex-basis:100%}
  </style>
-<header><h1>X-M1 Studio <small>3.1</small></h1><div class="row"><button id="open">＋ Mở ảnh</button><button class="primary" id="quick" disabled>Lưu ảnh</button></div><input hidden type="file" multiple id="file" accept="image/jpeg,image/png,image/webp"></header>
+<header><h1>X-M1 Studio <small>3.1.1</small></h1><div class="row"><button id="open">＋ Mở ảnh</button><button class="primary" id="quick" disabled>Lưu ảnh</button></div><input hidden type="file" multiple id="file" accept="image/jpeg,image/png,image/webp"></header>
 <main><section>
 <nav><div class="tabs"><button data-view="pair">Song song</button><button data-view="split">Kéo so sánh</button><button data-view="original">Gốc</button><button data-view="result">Sau chỉnh</button></div><div class="row"><button id="minus" aria-label="Thu nhỏ">−</button><button id="zoom">100%</button><button id="plus" aria-label="Phóng to">+</button></div></nav>
 <div id="stage">
@@ -245,17 +245,18 @@ footer{padding:5px 0;font-size:11px}
 <div id="scrollbox" role="region" aria-label="Công cụ chỉnh ảnh" tabindex="0">
 <div class="row"><strong>Tinh chỉnh</strong><button id="reset">Đặt lại</button></div>
 <div id="profileBar"><label>Fuji Color<select id="profile"><option value="31">Provia 3.1</option><option value="30">Legacy 3.0</option></select></label>
- <button id="ncQuick" title="Classic Negative · Daylight · R+1 B−3 · DR400 · Grain Weak / Small">NC Daylight</button>
+
  <small id="profileInfo"></small></div><div id="manage"><select id="custom" aria-label="Công thức đã lưu"><option value="">Màu của tôi</option></select><button id="remember">Lưu màu</button><button id="remove" aria-label="Xóa màu đã lưu">×</button></div>
 <div class="row manageBar"><button id="libraryBtn">Quản lý preset</button><button id="engine" title="Chuyển chế độ xem trước">Auto</button><button id="install" hidden>Cài app</button></div>
 <dialog id="library" aria-label="Quản lý preset">
 <div class="row"><strong>Thư viện preset</strong><button id="closeLib" aria-label="Đóng">×</button></div>
-<div class="row"><input id="searchPreset" placeholder="Tìm theo tên..." aria-label="Tìm preset"><select id="groupPreset" aria-label="Lọc preset"><option value="all">Tất cả</option><option value="fav">Yêu thích</option><option value="mine">Của tôi</option><option value="new">12 màu mới</option></select></div>
+<div class="row"><input id="searchPreset" placeholder="Tìm theo tên..." aria-label="Tìm preset"><select id="groupPreset" aria-label="Lọc preset"><option value="all">Tất cả</option><option value="fav">Yêu thích</option><option value="mine">Của tôi</option><option value="new">13 màu mới</option></select></div>
 <div id="presetList"></div>
 <div class="row"><button id="backup">Sao lưu</button><button id="restore">Nhập preset</button><input id="jsonFile" type="file" accept=".json" hidden></div>
 <small id="libMsg" role="status">Sao lưu công thức và mục yêu thích để dùng trên thiết bị khác.</small>
 </dialog>
 <details id="recipe"><summary>Film Recipe <output id="badge"></output></summary>
+<label class="line">Recipe<select id="example"><option value="">Chọn recipe</option><option value="nc">NC Daylight</option><option value="cc">Classic Chrome · R+2 B−4</option></select></label>
 <label>Film Simulation<select id="sim"></select></label>
 <label class="line">Dynamic Range<select id="dr"><option value="0">DR100</option><option value="1">DR200</option><option value="2">DR400</option></select></label>
 <label class="line">White Balance<select id="wb"></select></label>
@@ -267,7 +268,7 @@ footer{padding:5px 0;font-size:11px}
 </div>
 <div class="pairFields" id="recipeFields"></div>
 <small>Chỉnh trực tiếp trên ảnh. Color Chrome và Film Grain ở bên dưới. Mô phỏng trên ảnh đã chụp, DR không phục hồi vùng cháy sáng.</small>
-<button id="example">Thử Classic Chrome · R+2 B−4</button>
+
 </details>
 <input id="cube" type="file" accept=".cube" hidden><button id="import">＋ Nhập LUT .cube</button>
 <div id="filmBox">
@@ -442,7 +443,7 @@ function enhance(src,q,fullHeight=src.height){
 
 function apply(a,o,width,offset,opt,height,halo){
  const {film,k,light,sat,warm,tint,high,low,fade,grain,scale,vignette,glow}=opt,T=table(film,opt.modern),
- n=film===24?cubeSize:opt.modern?32:33,{idx,frac}=grid(n),st=[3,3*n,3*n*n],gs=Math.max(1,Math.round(width/2400*scale));
+ n=film===25?cubeSize:opt.modern?32:33,{idx,frac}=grid(n),st=[3,3*n,3*n*n],gs=Math.max(1,Math.round(width/2400*scale));
  const {cc,blueFx,rough,coarse,recipe:q}=opt;
  const {red,green,blue,dr,hl,sh,color}=q;
  const tone=dr||hl||sh||color;
@@ -526,7 +527,11 @@ const sliders=[
  ['strength','Film Strength',0,100,100],['light','Brightness',-50,50,0],['high','Highlights',-70,70,0],['low','Shadows',-70,70,0],
  ['sat','Saturation',-100,100,0],['warm','Temperature',-50,50,0],['tint','Tint',-50,50,0],
  ['fade','Fade',0,60,0],['grain','Grain Amount',0,60,0],['scale','Grain Size',1,6,1],['vignette','Vignette',0,100,0],['glow','Halation',0,100,0]];
-function defaults(i){const a=sliders.map(s=>s[4]);a[8]=[0,11,9,0,6,0,8,12,0,0,18,0,13,8,5,4,14,27,7,0,8,13,8,9,0][i];if(i===16)a[11]=68;if(i===21)a[11]=32;return a}
+const NC=24;
+ names.push('NC Daylight');
+ descriptions.push('Classic Negative · Daylight · R+1 B−3 · DR400 · Grain Weak / Small');
+ const order=[0,1,2,NC,...names.slice(3,NC).map((_,j)=>j+3)];
+ function defaults(i){if(i===NC)return [100,0,0,0,0,0,0,0,0,1,0,0,2,1,2,0,2,1,1,-3,-2,-2,1,-2,0,0];const a=sliders.map(s=>s[4]);a[8]=[0,11,9,0,6,0,8,12,0,0,18,0,13,8,5,4,14,27,7,0,8,13,8,9,0][i];if(i===16)a[11]=68;if(i===21)a[11]=32;return a}
 const fxIds=['chromeFx','blueFx','rough','coarse'];
 const recipeFields=[['rHi','Highlight',-2,4],['rLo','Shadow',-2,4],['rColor','Color',-4,4],['rSharp','Sharpness',-4,4],['rNr','Noise Reduction',-4,4],['rClarity','Clarity',-5,5]];
 const recipeIds=['dr','wb','redShift','blueShift',...recipeFields.map(f=>f[0])];
@@ -550,7 +555,10 @@ function settings(v){
 function edited(){$('custom').value='';update()}
 recipeIds.forEach(id=>$(id).onchange=edited);
 $('sim').onchange=()=>choose(+$('sim').value,values());
-$('example').onclick=()=>choose(0,[...defaults(0),2,1,2,0,2,1,2,-4,-2,1,3,-1,-4,-2]);
+$('example').onchange=e=>{
+ const id=e.target.value;e.target.value='';
+ if(id==='nc')choose(24);
+ if(id==='cc')choose(0,[...defaults(0),2,1,2,0,2,1,2,-4,-2,1,3,-1,-4,-2]);};
 function drawShift(){
  const r=+$('redShift').value,b=+$('blueShift').value;
  $('wbDot').style.left=(9.5+r)*100/19+'%';
@@ -579,6 +587,7 @@ padGrid.onkeydown=e=>{
 function values(){return [...sliders.map(([id])=>+$(id).value),...fxIds.map(id=>+$(id).value),...recipeIds.map(id=>+$(id).value)]}
 function options(film=mode,vals=values()){
  const [strength,light,high,low,sat,warm,tint,fade,grain,scale,vignette,glow,cc=0,blueFx=0,rough=0,coarse=0]=vals;
+ if(film===NC)film=2;
  const modern=$('profile').value==='31'&&!!fujiData[film];
  return {modern,recipe:settings(vals.slice(16)),film,cc,blueFx,rough,coarse,k:strength/100,light,high,low,sat:sat/100,warm,tint,fade:fade/100,grain,scale,vignette:vignette/100,glow:glow/100};
 }
@@ -716,14 +725,8 @@ function renderGL(src,dst,opt){
 }
 
 $('profile').onchange=()=>{$('custom').value='';update();thumbnails()};
- $('ncQuick').onclick=()=>{
- if($('profile').value!=='31'){$('profile').value='31';thumbnails()}
- choose(2,[100,0,0,0,0,0,0,0,0,1,0,0,2,1,2,0,2,1,1,-3,-2,-2,1,-2,0,0]);
- msg.textContent='NC · Daylight · R+1 B−3 · DR400 · Weak / Small';
- if(bitmap&&view.classList.contains('original'))setView('result')
- };
  function update(){
- $('profileInfo').textContent=!fujiData[mode]?'Preset này dùng thuật toán riêng.':$('profile').value==='30'?'Đang dùng màu bản 3.0.':'Mô phỏng từ JPEG Provia sRGB.';
+ $('profileInfo').textContent=!fujiData[mode===NC?2:mode]?'Preset này dùng thuật toán riêng.':$('profile').value==='30'?'Đang dùng màu bản 3.0.':'Mô phỏng từ JPEG Provia sRGB.';
  
  drawShift();
  const rough=+$('rough').value;
@@ -744,19 +747,21 @@ function choose(i,v=defaults(i),key=''){
  const selected=saved[key].profile==='31'?'31':'30';
  if(selected!==$('profile').value){$('profile').value=selected;thumbnails()}
  }
- $('sim').value=i;recipeIds.forEach((id,j)=>$(id).value=v[16+j]??0);
+ if(i===NC&&key===''&&$('profile').value!=='31'){$('profile').value='31';thumbnails()}
+ if(i===NC&&bitmap&&view.classList.contains('original'))setView('result');
+ $('sim').value=i===NC?2:i;recipeIds.forEach((id,j)=>$(id).value=v[16+j]??0);
  mode=i;$('title').textContent=names[i];$('desc').textContent=descriptions[i];
- Array.from(bank.children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
- const btn=bank.children[i];if(btn.offsetLeft<bank.scrollLeft||btn.offsetLeft+btn.offsetWidth>bank.scrollLeft+bank.clientWidth)bank.scrollLeft=btn.offsetLeft;
+ Array.from(bank.children).forEach((b,j)=>b.setAttribute('aria-pressed',i===+b.dataset.index));
+ const btn=bank.querySelector('[data-index="'+i+'"]');if(btn.offsetLeft<bank.scrollLeft||btn.offsetLeft+btn.offsetWidth>bank.scrollLeft+bank.clientWidth)bank.scrollLeft=btn.offsetLeft;
  sliders.forEach(([id],j)=>$(id).value=v[j]);
  fxIds.forEach((id,j)=>$(id).value=v[sliders.length+j]??(j===2&&!v[8]?1:0));$('custom').value=key;update()
 }
 function cards(){
- $('sim').replaceChildren(...names.map((name,i)=>new Option(name,i)));
+ $('sim').replaceChildren(...names.flatMap((name,i)=>i===NC?[]:[new Option(name,i)]));
  bank.replaceChildren();bank.style.position='relative';
- names.forEach((name,i)=>{
+ [...order,...(names.length>25?[25]:[])].forEach(i=>{const name=names[i];
  const b=document.createElement('button'),c=document.createElement('canvas');
- c.width=232;c.height=132;b.append(c,name);b.title=name;b.onclick=()=>choose(i);bank.append(b)
+ b.dataset.index=i;c.width=232;c.height=132;b.append(c,name);b.title=name;b.onclick=()=>choose(i);bank.append(b)
  });
  thumbnails()
 }
@@ -778,7 +783,9 @@ function thumbnails(){
  function paint(){
  if(token!==thumbRun)return;
  const start=performance.now();
- do{const b=items[i];apply(d.data,o.data,w,0,options(i,defaults(i)),h,halo);b.firstChild.getContext('2d').putImageData(o,0,0);i++}while(i<items.length&&performance.now()-start<8);
+ do{const b=items[i],j=+b.dataset.index,opt=options(j,defaults(j));
+ if(j===NC)opt.modern=true;
+ apply(j===NC?enhance(d,opt.recipe).data:d.data,o.data,w,0,opt,h,halo);b.firstChild.getContext('2d').putImageData(o,0,0);i++}while(i<items.length&&performance.now()-start<8);
  if(i<items.length)requestAnimationFrame(paint);
  }
  requestAnimationFrame(paint)
@@ -788,7 +795,7 @@ $('right').onclick=()=>bank.scrollBy({left:bank.clientWidth*.85,behavior:'smooth
 $('reset').onclick=()=>choose(mode);
 cards();choose(0);
 let saved=[];
-try{const a=JSON.parse(localStorage.getItem('xm1.presets.v2'));if(Array.isArray(a))saved=a.filter(s=>s&&Number.isInteger(s.i)&&s.i>=0&&s.i<24&&typeof s.name==='string'&&Array.isArray(s.v)&&[12,16,16+recipeIds.length].includes(s.v.length)&&s.v.every(Number.isFinite))}catch{}
+try{const a=JSON.parse(localStorage.getItem('xm1.presets.v2'));if(Array.isArray(a))saved=a.filter(s=>s&&Number.isInteger(s.i)&&s.i>=0&&s.i<25&&typeof s.name==='string'&&Array.isArray(s.v)&&[12,16,16+recipeIds.length].includes(s.v.length)&&s.v.every(Number.isFinite))}catch{}
 function refresh(){const sel=$('custom');sel.length=1;saved.forEach((s,i)=>sel.add(new Option(s.name,String(i))))}
 refresh();
 function persist(a){
@@ -796,7 +803,7 @@ function persist(a){
  catch{msg.textContent='Trình duyệt đang chặn lưu công thức trên thiết bị.';return false}
 }
 $('remember').onclick=()=>{
- if(mode===24){msg.textContent='LUT ngoài chỉ dùng trong phiên này. Hãy giữ tệp .cube để nhập lại.';return}
+ if(mode===25){msg.textContent='LUT ngoài chỉ dùng trong phiên này. Hãy giữ tệp .cube để nhập lại.';return}
  const name=prompt('Tên công thức lưu trên trình duyệt này')?.trim().slice(0,100);
  if(!name)return;
  const a=saved.slice(),i=a.findIndex(s=>s.name===name);
@@ -824,8 +831,8 @@ $('cube').onchange=async e=>{
  for(const v of a)t[j++]=+v*255;
  }
  if(!t||j!==t.length)throw Error();
- cubeSize=n;tables[24]=t;names[24]=file.name;descriptions[24]='LUT ngoài · '+n+'³ · Chỉ sử dụng trong phiên này.';
- cards();choose(24);hint()
+ cubeSize=n;tables[25]=t;names[25]=file.name;descriptions[25]='LUT ngoài · '+n+'³ · Chỉ sử dụng trong phiên này.';
+ cards();choose(25);hint()
  }catch{msg.textContent='Cần LUT 3D .cube cỡ 2 đến 65, miền 0 đến 1, tối đa 32 MB.'}finally{lock(false)}
 };
 let z=1,dx=0,dy=0,drag;
@@ -908,7 +915,7 @@ async function loadPhoto(list,i,excluded=0){
 }
 const lib=$('library'),libMsg=$('libMsg');
 let stars=new Set();
-try{stars=new Set(JSON.parse(localStorage.getItem('xm1.stars')||'[]').filter(n=>Number.isInteger(n)&&n>=0&&n<24))}catch{}
+try{stars=new Set(JSON.parse(localStorage.getItem('xm1.stars')||'[]').filter(n=>Number.isInteger(n)&&n>=0&&n<25))}catch{}
 function saveStars(){
  try{localStorage.setItem('xm1.stars',JSON.stringify([...stars]))}
  catch{libMsg.textContent='Chỉ lưu yêu thích trong phiên này.'}
@@ -938,7 +945,7 @@ function libraryRows(){
  }),button('Xóa',()=>{if(confirm('Xóa '+s.name+'?')){persist(saved.filter((_,k)=>j!==k));libraryRows()}}));
  list.append(row)
  };
- saved.forEach((s,i)=>show(s,i,true));names.slice(0,24).forEach((name,i)=>show({name},i,false));
+ saved.forEach((s,i)=>show(s,i,true));order.forEach(i=>show({name:names[i]},i,false));
  if(!list.childElementCount)list.textContent='Chưa có preset phù hợp.';
 }
 $('libraryBtn').onclick=()=>{libraryRows();lib.showModal()};
@@ -951,11 +958,11 @@ $('jsonFile').onchange=async e=>{
  try{
  if(f.size>4000000)throw Error();
  const data=JSON.parse(await f.text());
- if(data.app!=='XM1'||data.version!==1||!Array.isArray(data.saved)||data.saved.length>3000||!Array.isArray(data.stars)||!data.stars.every(i=>Number.isInteger(i)&&i>=0&&i<24))throw Error();
+ if(data.app!=='XM1'||data.version!==1||!Array.isArray(data.saved)||data.saved.length>3000||!Array.isArray(data.stars)||!data.stars.every(i=>Number.isInteger(i)&&i>=0&&i<25))throw Error();
  const ranges=[...sliders.map(s=>[s[2],s[3]]),...[...fxIds,...recipeIds].map(id=>{const v=Array.from($(id).options,o=>+o.value);return [Math.min(...v),Math.max(...v)]})];
  const merged=[...saved],seen=new Map(saved.map(s=>[s.name,s]));
  for(const s of data.saved){
- if(!s||typeof s.name!=='string'||!s.name.trim()||s.name.length>200||!Number.isInteger(s.i)||s.i<0||s.i>=24||!Array.isArray(s.v)||![12,16,26].includes(s.v.length)||!s.v.every((v,j)=>Number.isInteger(v)&&v>=ranges[j][0]&&v<=ranges[j][1]))throw Error();
+ if(!s||typeof s.name!=='string'||!s.name.trim()||s.name.length>200||!Number.isInteger(s.i)||s.i<0||s.i>=25||!Array.isArray(s.v)||![12,16,26].includes(s.v.length)||!s.v.every((v,j)=>Number.isInteger(v)&&v>=ranges[j][0]&&v<=ranges[j][1]))throw Error();
  let name=s.name.trim(),n=1;
  while(seen.has(name)){
  const old=seen.get(name);if((old.profile||'30')===(s.profile||'30')&&old.i===s.i&&old.v.join()===s.v.join()){name='';break}
