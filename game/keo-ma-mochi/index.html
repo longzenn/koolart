@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Tiệm Kéo Má Mochi</title>
+  <title>Tiệm Kéo Má Mochi 2.8.13</title>
 
   <!-- PWA & iOS Meta Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -291,8 +291,8 @@ body[data-theme=caramel]{--bg:#fff8ec;--soft:#f7e7cd;--accent:#956037;--tint:#e7
 @media(max-width:1023px){#app-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px}#app-shell h1{font-size:clamp(28px,7vw,44px)}#controls-card{height:auto;overflow:visible;padding:6px!important;gap:5px}#controls-card .candy-btn,#photo-actions button{min-height:44px}#controls-card>div:nth-child(2){display:none}#controls-card>#fine-controls,#controls-card>#sticker-tray{display:none}#mobile-tools{display:grid;grid-template-columns:1fr 1fr;gap:5px}#save-wrap{margin:0}#play-tools button{min-height:44px}#compact-dialog{margin:auto 0 0;width:100%;max-width:none;border-radius:20px 20px 0 0!important;padding-bottom:max(16px,env(safe-area-inset-bottom))}#studio-popup{left:8px!important;right:8px!important;bottom:8px!important;top:auto!important;width:auto}#photo-actions{gap:4px;margin-top:4px}#photo-actions button{padding:4px 6px;font-size:11px}#photo-full{display:none}}
 @media(max-height:480px) and (orientation:landscape){#app-layout{grid-template-columns:minmax(0,1fr) minmax(0,340px);grid-template-rows:minmax(0,1fr)}#controls-card{overflow:auto;height:100%}#app-shell h1{font-size:26px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-/* 2.8.12: restore original candy polka dots across all themes */
-body{--dot-a:#ff9da5;--dot-b:#ffd0b5;background-color:var(--bg)!important;background-image:radial-gradient(var(--dot-a) 4px,transparent 4.5px),radial-gradient(var(--dot-b) 4px,transparent 4.5px)!important;background-size:44px 44px!important;background-position:0 0,22px 22px!important}
+/* 2.8.13: restore original candy polka dots across all themes */
+body{--dot-a:#ff9da5;--dot-b:#ffd0b5;background-color:var(--bg)!important;background-image:radial-gradient(var(--dot-a) 2px,transparent 2.5px),radial-gradient(var(--dot-b) 2px,transparent 2.5px)!important;background-size:64px 64px!important;background-position:0 0,32px 32px!important}
 body[data-theme=matcha]{--dot-a:#b8dfb7;--dot-b:#fff1c8}
 body[data-theme=blueberry]{--dot-a:#d1c4f5;--dot-b:#c9e8fa}
 body[data-theme=caramel]{--dot-a:#eac59b;--dot-b:#f9dfb5}
@@ -323,9 +323,24 @@ body[data-theme=caramel]{--dot-a:#eac59b;--dot-b:#f9dfb5}
  #controls-card{height:auto}
 }
 </style>
+<style>
+/* Soft double candy border and floating background ornaments. */
+#photo-card,#controls-card,.mochi-dialog{border:2px solid #fff!important;box-shadow:0 0 0 1px var(--line),inset 0 0 0 1px var(--line),0 3px 10px color-mix(in srgb,var(--accent) 7%,transparent)!important;border-radius:20px!important}
+.mochi-floating{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.mochi-floating .float-deco{pointer-events:none;user-select:none}
+#save-wrap{gap:4px!important}.sweet-credit{margin:2px 0 0;text-align:center;font-size:10px;font-weight:500;line-height:1.5;color:var(--ink);opacity:.78}
+@media(max-width:767px){.mochi-floating .float-deco{display:block!important;font-size:18px;opacity:.42}.mochi-floating .float-deco:nth-child(1){top:7px;left:2px}.mochi-floating .float-deco:nth-child(2){top:12px;right:2px}.mochi-floating .float-deco:nth-child(3){bottom:12px;left:2px}.mochi-floating .float-deco:nth-child(4){bottom:8px;right:2px}}
+@media(prefers-reduced-motion:reduce){.mochi-floating .float-deco{animation:none!important}}
+</style>
 </head>
 <body class="py-5 px-3 sm:px-6 relative">
 <!-- Họa tiết trang trí mây bông & kẹo ngọt -->
+<div class="mochi-floating" aria-hidden="true">
+<div class="fixed top-6 left-4 text-4xl opacity-60 float-deco hidden md:block">☁️</div>
+<div class="fixed top-20 right-8 text-3xl opacity-70 float-deco hidden md:block" style="animation-delay: 1s;">🍬</div>
+<div class="fixed bottom-12 left-8 text-3xl opacity-70 float-deco hidden md:block" style="animation-delay: 2s;">🍓</div>
+<div class="fixed bottom-8 right-10 text-4xl opacity-60 float-deco hidden md:block" style="animation-delay: 0.5s;">🍡</div>
+</div>
 
 
 
@@ -469,14 +484,13 @@ body[data-theme=caramel]{--dot-a:#eac59b;--dot-b:#f9dfb5}
 <span>📸</span>
 <span>Lưu ảnh</span>
 </button>
+<p class="sweet-credit">Làm bằng tất cả sự ngọt ngào 🍓</p>
 </div>
 <!-- Mẹo nhỏ -->
 </div>
 </div>
 </div>
-<footer class="text-center mt-6 text-xs font-bold text-[#a38290]">
-      Làm bằng tất cả sự ngọt ngào 🍓 • Tiệm Kéo Má Mochi 2.8.12
-    </footer>
+
 </div>
 <!-- Modal Hướng dẫn Cài đặt PWA trên iPhone -->
 <div class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4" id="pwa-modal">
