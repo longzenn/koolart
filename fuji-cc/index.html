@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#101213"><link rel="apple-touch-icon" href="./icon-192.png"><title>X-M1 Studio 4.1 | Provia</title>
+<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#101213"><link rel="apple-touch-icon" href="./icon-192.png"><title>X-M1 Studio 4.1.1 | Provia</title>
 <style>
 *{box-sizing:border-box} [hidden]{display:none!important}
 body{margin:auto;padding:0 4vw;max-width:1680px;background:#101213;color:#eceeea;font:14px/1.5 system-ui;--gold:#ffbc64;--line:#34373a;color-scheme:dark}
@@ -199,7 +199,7 @@ footer{padding:5px 0;font-size:11px}
 #wbDot{position:absolute;transform:translate(-50%,-50%);border:2px solid white;width:12px;height:12px;background:#151718;border-radius:50%;box-shadow:0 0 0 1px #0009;pointer-events:none}
 #wbGrid span{position:absolute;font:bold 11px system-ui;color:#fff;text-shadow:0 1px 3px black;pointer-events:none}
 #wbPanel .row{gap:4px}#wbPanel select{min-width:0}
-#example{width:100%;margin:5px 0 10px}
+#manage #remove[hidden]{display:none!important}#custom{min-width:0;text-overflow:ellipsis}#custom optgroup{color:#ffbf75;background:#1a1d20}#custom option{color:#eee;background:#1a1d20}
 #scrollbox>.row{z-index:5}
 #wbGrid{width:min(100%,192px,var(--wbFit,192px));scroll-margin-block:5px}
 .manageBar{gap:4px;flex-wrap:wrap;margin:4px 0}
@@ -266,7 +266,7 @@ footer{padding:5px 0;font-size:11px}
 @media(max-width:500px){#cal{padding:10px}#control41{padding:6px}#cal .two>*{font-size:11px}}
 
 #calReport[hidden],#control41[hidden],#useBox[hidden],#lab[hidden]{display:none!important}</style>
-<header><h1>X-M1 Studio <small>4.1</small></h1><div class="row"><button id="open">＋ Mở ảnh</button><button class="primary" id="quick" disabled>Lưu ảnh</button></div><input hidden type="file" multiple id="file" accept="image/jpeg,image/png,image/webp"></header>
+<header><h1>X-M1 Studio <small>4.1.1</small></h1><div class="row"><button id="open">＋ Mở ảnh</button><button class="primary" id="quick" disabled>Lưu ảnh</button></div><input hidden type="file" multiple id="file" accept="image/jpeg,image/png,image/webp"></header>
 <main><section>
 <nav><div class="tabs"><button data-view="pair">Song song</button><button data-view="split">Kéo so sánh</button><button data-view="original">Gốc</button><button data-view="result">Sau chỉnh</button></div><div class="row"><button id="minus" aria-label="Thu nhỏ">−</button><button id="zoom">100%</button><button id="plus" aria-label="Phóng to">+</button></div></nav>
 <div id="stage">
@@ -306,7 +306,7 @@ footer{padding:5px 0;font-size:11px}
  <label>01 · X-M1 Provia<input id="sourceCal" type="file" accept="image/jpeg,image/png,image/webp"><canvas id="calA"></canvas></label>
  <label>02 · Ảnh màu đích<input id="destCal" type="file" accept="image/jpeg,image/png,image/webp"><canvas id="calB"></canvas></label>
  </div>
- <small>Đo màu nền ở 100%, không dùng Film Recipe, Color Lab, hạt phim hay Roll-off. Khi lưu, ứng dụng chuyển sang màu nền với Roll-off bằng 0. Ảnh chỉ được xử lý trên thiết bị.</small>
+ <small>Đo màu nền ở 100%, không dùng Camera Settings, Color Lab, hạt phim hay Roll-off. Khi lưu, ứng dụng chuyển sang màu nền với Roll-off bằng 0. Ảnh chỉ được xử lý trên thiết bị.</small>
  <div class="row"><button class="primary" id="runCal">Đo ΔE00</button><button id="storeCal" disabled>Lưu profile</button></div>
  <p id="calStatus" role="status"></p>
  <section id="calReport" hidden>
@@ -320,17 +320,17 @@ footer{padding:5px 0;font-size:11px}
  <div class="row"><button id="outCal">Sao lưu profile</button><button id="inCal">Nhập profile</button><input type="file" id="calFile" accept=".json" hidden></div>
  <small>Profile lưu riêng theo màu phim trên trình duyệt. Sao lưu profile tách biệt với preset. Bản nhập cùng tên màu phim sẽ cần xác nhận trước khi thay thế.</small>
 </dialog>
-<div id="manage"><select id="custom" aria-label="Công thức đã lưu"><option value="">Màu của tôi</option></select><button id="remember">Lưu màu</button><button id="remove" aria-label="Xóa màu đã lưu">×</button></div>
+<div id="manage"><select id="custom" aria-label="Film Recipe"><option value="">Film Recipe</option><optgroup label="Có sẵn" id="builtRecipes"><option value="nc">NC Daylight</option><option value="chrome4">Chrome 4.0 · Muted Blue</option><option value="cc">Classic Chrome · R+2 B−4</option></optgroup><optgroup label="Của tôi" id="myRecipes" hidden></optgroup></select><button id="remember">Lưu màu</button><button id="remove" hidden title="Xóa công thức của tôi" aria-label="Xóa màu đã lưu">×</button></div>
 <div class="row manageBar"><button id="libraryBtn">Quản lý preset</button><button id="engine" title="Chuyển chế độ xem trước">Auto</button><button id="install" hidden>Cài app</button></div>
 <dialog id="library" aria-label="Quản lý preset">
 <div class="row"><strong>Thư viện preset</strong><button id="closeLib" aria-label="Đóng">×</button></div>
-<div class="row"><input id="searchPreset" placeholder="Tìm theo tên..." aria-label="Tìm preset"><select id="groupPreset" aria-label="Lọc preset"><option value="all">Tất cả</option><option value="fav">Yêu thích</option><option value="mine">Của tôi</option><option value="new">15 màu mới</option></select></div>
+<div class="row"><input id="searchPreset" placeholder="Tìm theo tên..." aria-label="Tìm preset"><select id="groupPreset" aria-label="Lọc preset"><option value="all">Tất cả</option><option value="fav">Yêu thích</option><option value="mine">Của tôi</option><option value="recipes">Film Recipe</option><option value="new">15 màu mới</option></select></div>
 <div id="presetList"></div>
 <div class="row"><button id="backup">Sao lưu</button><button id="restore">Nhập preset</button><input id="jsonFile" type="file" accept=".json" hidden></div>
 <small id="libMsg" role="status">Sao lưu công thức và mục yêu thích để dùng trên thiết bị khác.</small>
 </dialog>
-<details id="recipe"><summary>Film Recipe <output id="badge"></output></summary>
-<label class="line">Recipe<select id="example"><option value="">Chọn recipe</option><option value="nc">NC Daylight</option><option value="chrome4">Chrome 4.0 · Muted Blue</option><option value="cc">Classic Chrome · R+2 B−4</option></select></label>
+<details id="recipe"><summary>Camera Settings <output id="badge"></output></summary>
+
 <label>Film Simulation<select id="sim"></select></label>
 <label class="line">Dynamic Range<select id="dr"><option value="0">DR100</option><option value="1">DR200</option><option value="2">DR400</option></select></label>
 <label class="line">White Balance<select id="wb"></select></label>
@@ -347,7 +347,7 @@ footer{padding:5px 0;font-size:11px}
 <details id="lab">
 <summary>Color Lab <span id="labState">4.0</span></summary>
 <div class="labActions"><button id="bypass" aria-pressed="false">Bypass</button><button id="resetLab">Reset Lab</button><button id="cubeOut">Xuất LUT</button></div>
-<small id="labNote">Xuất LUT lưu màu nền, profile đang bật và Color Lab. Film Recipe, Roll-off và các hiệu ứng được xử lý riêng.</small>
+<small id="labNote">Xuất LUT lưu màu nền, profile đang bật và Color Lab. Camera Settings, Roll-off và các hiệu ứng được xử lý riêng.</small>
 <div id="labs">
 <details open><summary>Color Matrix</summary>
 <div id="matrixStrength"></div>
@@ -636,7 +636,7 @@ const NC=24;
  descriptions.push('Classic Negative · Daylight · R+1 B−3 · DR400 · Grain Weak / Small');
  names.push('PRO Neg. Std','PRO Neg. Hi');
  descriptions.push('Tương phản mềm, chuyển sắc da nhẹ.','Tương phản cao hơn cho chân dung ngoài trời.');
- const order=[0,1,2,NC,3,4,5,25,26,...names.slice(6,NC).map((_,j)=>j+6)];
+ const order=[0,2,3,4,5,25,26,1,...names.slice(6,NC).map((_,j)=>j+6)];
  function defaults(i){if(i===NC)return [100,0,0,0,0,0,0,0,0,1,0,0,2,1,2,0,2,1,1,-3,-2,-2,1,-2,0,0];const a=sliders.map(s=>s[4]);a[8]=[0,11,9,0,6,0,8,12,0,0,18,0,13,8,5,4,14,27,7,0,8,13,8,9,0,0,0][i];if(i===16)a[11]=68;if(i===21)a[11]=32;return a}
 const fxIds=['chromeFx','blueFx','rough','coarse'];
 const recipeFields=[['rHi','Highlight',-2,4],['rLo','Shadow',-2,4],['rColor','Color',-4,4],['rSharp','Sharpness',-4,4],['rNr','Noise Reduction',-4,4],['rClarity','Clarity',-5,5]];
@@ -661,8 +661,8 @@ function settings(v){
 function edited(){$('custom').value='';update()}
 recipeIds.forEach(id=>$(id).onchange=edited);
 $('sim').onchange=()=>choose(+$('sim').value,values());
-$('example').onchange=e=>{
- const id=e.target.value;e.target.value='';
+const builtKeys=['nc','chrome4','cc'];
+function pickRecipe(id){
  if(id==='nc')choose(24);
  if(id==='chrome4'){
  const base=initialLab.slice();
@@ -674,7 +674,14 @@ $('example').onchange=e=>{
  $('title').textContent='Chrome 4.0 · Muted Blue';
  $('desc').textContent='Classic Chrome · Xanh lam và tím dịu hơn, tăng tương phản nhẹ.';
  }
- if(id==='cc')choose(0,[...defaults(0),2,1,2,0,2,1,2,-4,-2,1,3,-1,-4,-2]);};
+ if(id==='cc')choose(0,[...defaults(0),2,1,2,0,2,1,2,-4,-2,1,3,-1,-4,-2]);
+ $('custom').value=id;syncRecipe()
+}
+function syncRecipe(){
+ const sel=$('custom');
+ $('remove').hidden=!/^\d+$/.test(sel.value);
+ sel.title=sel.selectedOptions[0]?.textContent||'Film Recipe'
+}
 function drawShift(){
  const r=+$('redShift').value,b=+$('blueShift').value;
  $('wbDot').style.left=(9.5+r)*100/19+'%';
@@ -857,7 +864,7 @@ function labTable(o,v){
 $('cubeOut').onclick=()=>{
  if(mode===27){msg.textContent='Chọn preset tích hợp để xuất LUT.';return}
  const o=options(),t=o.lut,n=o.gridSize;
- const rows=['# Derived from abpy/FujifilmCameraProfiles · CC BY-NC-SA 4.0','# https://github.com/abpy/FujifilmCameraProfiles','# https://creativecommons.org/licenses/by-nc-sa/4.0/','TITLE "XM1 Studio 4.1"','LUT_3D_SIZE '+n];
+ const rows=['# Derived from abpy/FujifilmCameraProfiles · CC BY-NC-SA 4.0','# https://github.com/abpy/FujifilmCameraProfiles','# https://creativecommons.org/licenses/by-nc-sa/4.0/','TITLE "XM1 Studio 4.1.1"','LUT_3D_SIZE '+n];
  for(let i=0;i<t.length;i+=3)rows.push([0,1,2].map(k=>(t[i+k]/255).toFixed(7)).join(' '));
  download(new Blob([rows.join('\n')+'\n'],{type:'text/plain'}),names[mode].replace(/ /g,'_')+'_Base.cube')
 };
@@ -1333,7 +1340,7 @@ function renderGL(src,dst,opt){
 }
 
 $('roll').oninput=edited; $('profile').onchange=()=>{mask=null;syncLab();$('custom').value='';update();thumbnails()};
- function update(){
+ function update(){syncRecipe();
  $('lab').hidden=mode===27||$('profile').value==='legacy';
  $('control41').hidden=!nextEngine();$('rollN').value=$('roll').value;showProfile();
  
@@ -1366,13 +1373,13 @@ function choose(i,v=defaults(i),key=''){
  lab=validLab(v)?v.slice(26):initialLab.slice();off=false;syncLab();
  $('sim').value=i===NC?2:i;recipeIds.forEach((id,j)=>$(id).value=v[16+j]??0);
  mode=i;$('title').textContent=names[i];$('desc').textContent=descriptions[i];
- Array.from(bank.children).forEach((b,j)=>b.setAttribute('aria-pressed',i===+b.dataset.index));
- const btn=bank.querySelector('[data-index="'+i+'"]');if(btn.offsetLeft<bank.scrollLeft||btn.offsetLeft+btn.offsetWidth>bank.scrollLeft+bank.clientWidth)bank.scrollLeft=btn.offsetLeft;
+ Array.from(bank.children).forEach((b,j)=>b.setAttribute('aria-pressed',(i===NC?2:i)===+b.dataset.index));
+ const btn=bank.querySelector('[data-index="'+(i===NC?2:i)+'"]');if(btn.offsetLeft<bank.scrollLeft||btn.offsetLeft+btn.offsetWidth>bank.scrollLeft+bank.clientWidth)bank.scrollLeft=btn.offsetLeft;
  sliders.forEach(([id],j)=>$(id).value=v[j]);
- fxIds.forEach((id,j)=>$(id).value=v[sliders.length+j]??(j===2&&!v[8]?1:0));$('custom').value=key;update()
+ fxIds.forEach((id,j)=>$(id).value=v[sliders.length+j]??(j===2&&!v[8]?1:0));$('custom').value=key||(i===NC?'nc':'');update()
 }
 function cards(){
- $('sim').replaceChildren(...names.flatMap((name,i)=>i===NC?[]:[new Option(name,i)]));
+ $('sim').replaceChildren(...[...order,...(names.length>27?[27]:[])].map(i=>new Option(names[i],i)));
  bank.replaceChildren();bank.style.position='relative';
  [...order,...(names.length>27?[27]:[])].forEach(i=>{const name=names[i];
  const b=document.createElement('button'),c=document.createElement('canvas');
@@ -1411,10 +1418,15 @@ $('reset').onclick=()=>choose(mode);
 cards();choose(0);
 let saved=[];
 try{const a=JSON.parse(localStorage.getItem('xm1.presets.v2'));if(Array.isArray(a))saved=a.filter(s=>s&&Number.isInteger(s.i)&&s.i>=0&&s.i<27&&typeof s.name==='string'&&Array.isArray(s.v)&&([12,16,26].includes(s.v.length)||validLab(s.v))&&s.v.every(Number.isFinite))}catch{}
-function refresh(){const sel=$('custom');sel.length=1;saved.forEach((s,i)=>sel.add(new Option(s.name,String(i))))}
+function refresh(key=''){
+ const group=$('myRecipes');group.replaceChildren(...saved.map((s,i)=>new Option(s.name,String(i))));
+ group.hidden=!saved.length;$('custom').value=key;syncRecipe()
+}
 refresh();
 function persist(a){
- try{localStorage.setItem('xm1.presets.v2',JSON.stringify(a));saved=a;refresh();return true}
+ try{localStorage.setItem('xm1.presets.v2',JSON.stringify(a));const key=$('custom').value;
+ const idx=saved[key]?a.findIndex(v=>v===saved[key]||v.v===saved[key].v):-1;
+ saved=a;refresh(idx>=0?String(idx):builtKeys.includes(key)?key:'');return true}
  catch{msg.textContent='Trình duyệt đang chặn lưu công thức trên thiết bị.';return false}
 }
 $('remember').onclick=()=>{
@@ -1424,10 +1436,10 @@ $('remember').onclick=()=>{
  const a=saved.slice(),i=a.findIndex(s=>s.name===name);
  if(i>=0&&!confirm('Thay thế công thức '+name+'?'))return;
  const k=i<0?a.length:i;a[k]={name,i:mode,v:values(),profile:$('profile').value,roll:+$('roll').value,useCal:$('useCal').checked,fav:!!a[k]?.fav};
- if(persist(a)){$('custom').value=String(k);msg.textContent='Đã lưu công thức trên trình duyệt này.'}
+ if(persist(a)){$('custom').value=String(k);syncRecipe();msg.textContent='Đã lưu công thức trên trình duyệt này.'}
 };
-$('custom').onchange=e=>{const key=e.target.value;if(key!==''){const s=saved[key];choose(s.i,s.v,key)}};
-$('remove').onclick=()=>{const k=$('custom').value;if(k!==''&&confirm('Xóa công thức '+saved[k].name+'?'))persist(saved.filter((_,i)=>i!==+k))};
+$('custom').onchange=e=>{const key=e.target.value;if(builtKeys.includes(key))pickRecipe(key);else if(saved[key]){const s=saved[key];choose(s.i,s.v,key)}else choose(mode===NC?2:mode)};
+$('remove').onclick=()=>{const k=$('custom').value;if(saved[k]&&confirm('Xóa công thức '+saved[k].name+'?'))persist(saved.filter((_,i)=>i!==+k))};
 $('import').onclick=()=>$('cube').click();
 $('cube').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;e.target.value='';lock(true);
@@ -1531,7 +1543,7 @@ async function loadPhoto(list,i,excluded=0){
 }
 const lib=$('library'),libMsg=$('libMsg');
 let stars=new Set();
-try{stars=new Set(JSON.parse(localStorage.getItem('xm1.stars')||'[]').filter(n=>Number.isInteger(n)&&n>=0&&n<27))}catch{}
+try{stars=new Set(JSON.parse(localStorage.getItem('xm1.stars')||'[]').filter(n=>Number.isInteger(n)&&n>=0&&n<29))}catch{}
 function saveStars(){
  try{localStorage.setItem('xm1.stars',JSON.stringify([...stars]))}
  catch{libMsg.textContent='Chỉ lưu yêu thích trong phiên này.'}
@@ -1543,11 +1555,12 @@ function libraryRows(){
  list.replaceChildren();
  const button=(text,fn,title=text)=>{const b=document.createElement('button');b.textContent=text;b.title=title;b.onclick=fn;return b};
  const show=(s,j,mine)=>{
- const fav=mine?s.fav:stars.has(j);
- if((group==='mine'&&!mine)||(group==='new'&&(mine||j<12))||(group==='fav'&&!fav)||!normalize(s.name).includes(term))return;
+ const fav=mine?s.fav:stars.has(j),recipeId=mine?null:j===NC?'nc':j===27?'chrome4':j===28?'cc':null;
+ if(group==='recipes'&&!mine&&!recipeId)return;
+ if((group==='mine'&&!mine)||(group==='new'&&(mine||j<12||j>26))||(group==='fav'&&!fav)||!normalize(s.name).includes(term))return;
  const row=document.createElement('div');row.className='row';
- const chooseBtn=button(s.name,()=>{if(mine)choose(s.i,s.v,String(j));else choose(j);lib.close()});
- const label=document.createElement('small');label.style.display='block';label.textContent=mine?'Của tôi · '+names[s.i]:j<12?'Gốc':'Mới';chooseBtn.append(label);
+ const chooseBtn=button(s.name,()=>{if(mine)choose(s.i,s.v,String(j));else if(recipeId)pickRecipe(recipeId);else choose(j);lib.close()});
+ const label=document.createElement('small');label.style.display='block';label.textContent=mine?'Của tôi · '+names[s.i]:recipeId?'Film Recipe':sims.includes(j)?'Film Simulation':'Creative Presets';chooseBtn.append(label);
  const star=button(fav?'★':'☆',()=>{
  if(mine){if(!persist(saved.map((o,k)=>j===k?{...o,fav:!fav}:o)))return}
  else{if(fav)stars.delete(j);else stars.add(j);saveStars()}
@@ -1562,6 +1575,7 @@ function libraryRows(){
  list.append(row)
  };
  saved.forEach((s,i)=>show(s,i,true));order.forEach(i=>show({name:names[i]},i,false));
+ Array.from($('builtRecipes').children).forEach((o,i)=>show({name:o.textContent},[NC,27,28][i],false));
  if(!list.childElementCount)list.textContent='Chưa có preset phù hợp.';
 }
 $('libraryBtn').onclick=()=>{libraryRows();lib.showModal()};
@@ -1574,7 +1588,7 @@ $('jsonFile').onchange=async e=>{
  try{
  if(f.size>4000000)throw Error();
  const data=JSON.parse(await f.text());
- if(data.app!=='XM1'||data.version!==1||!Array.isArray(data.saved)||data.saved.length>3000||!Array.isArray(data.stars)||!data.stars.every(i=>Number.isInteger(i)&&i>=0&&i<27))throw Error();
+ if(data.app!=='XM1'||data.version!==1||!Array.isArray(data.saved)||data.saved.length>3000||!Array.isArray(data.stars)||!data.stars.every(i=>Number.isInteger(i)&&i>=0&&i<29))throw Error();
  const ranges=[...sliders.map(s=>[s[2],s[3]]),...[...fxIds,...recipeIds].map(id=>{const v=Array.from($(id).options,o=>+o.value);return [Math.min(...v),Math.max(...v)]})];
  const merged=[...saved],seen=new Map(saved.map(s=>[s.name,s]));
  for(const s of data.saved){
